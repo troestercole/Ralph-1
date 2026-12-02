@@ -142,3 +142,9 @@
 - Tests: `src/router.test.js` (3 tests: `titleFor`, titles on `/` and `/cart`, title after the catch-all redirect). 57 tests total pass.
 - Verified: `npm test` and `npm run build` both pass. I haven't watched the animation in a browser, which is blocked as noted above.
 - Notes for next iterations: only "Browser verification" is left. It needs the permissions listed above.
+
+## 2026-12-02 — Browser verification ⛔ still blocked (second attempt)
+- `.claude/settings.json` hasn't changed. `npm run preview` still needs approval, and so does `mcp__chrome-devtools-mcp__new_page` (I tried twice).
+- No code changes this iteration. "Browser verification" stays unchecked. It's the only open task, so the loop can't finish until a person does one of these:
+  - add `Bash(npm run dev*)` / `Bash(npm run preview*)` and `mcp__chrome-devtools-mcp__*` to `allow`, or
+  - run the manual checks by hand (8-step User Flow, 375px viewport, keyboard walk-through, Lighthouse contrast, corrupt-localStorage reload) and tick the box.
