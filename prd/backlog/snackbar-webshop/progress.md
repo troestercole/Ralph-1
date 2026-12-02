@@ -148,3 +148,31 @@
 - No code changes this iteration. "Browser verification" stays unchecked. It's the only open task, so the loop can't finish until a person does one of these:
   - add `Bash(npm run dev*)` / `Bash(npm run preview*)` and `mcp__chrome-devtools-mcp__*` to `allow`, or
   - run the manual checks by hand (8-step User Flow, 375px viewport, keyboard walk-through, Lighthouse contrast, corrupt-localStorage reload) and tick the box.
+
+## 2026-12-02 — Browser verification ✅
+- The permissions are in place now (`npm run dev*` / `npm run preview*` and `mcp__chrome-devtools-mcp__*`). I ran `npm run build`, then `npm run preview` on port 4173, and drove Chrome through the DevTools MCP in an isolated context so the browser started with empty storage.
+- **User Flow, all 8 steps pass:**
+  1. `/` shows the header with no badge (cart link labelled "Cart, empty") and five category sections. The title is "Menu · Snack Attack".
+  2. Add Burger → badge 1. Right after a click the button reads "Added ✓" and the status region says "Fries added to cart". Both are gone again after 1.2 s.
+  3. Fries ×2 + Margherita → badge 4.
+  4. `/cart` shows 3 lines: Burger € 4,50, Fries ×2 € 6,00, Margherita € 8,50. Total € 19,00, Checkout is disabled with "Coming soon", and the title is "Your cart · Snack Attack".
+  5. − on Fries → qty 1, line € 3,00.
+  6. ✕ on Margherita → the line is gone, total € 7,50, badge 2, and focus moves to the "Your cart" heading.
+  7. Reload on `/cart` → same cart (`snackbar-cart` = burger×1, fries×1), total € 7,50, badge 2.
+  8. Clear cart → the empty state with a "Back to the menu" link to `/`. Badge, total and Clear are hidden, and storage is `[]`.
+- **375px (mobile emulation):** no horizontal overflow on `/` or `/cart`. The menu is 1 column, and cart lines use the two-row layout. All of it is readable.
+- **Keyboard:** Tab order is skip link (3px focus ring visible) → brand → cart link → "Add Burger to cart". Enter on that button adds it (badge 2 → 3).
+- **Edge cases:**
+  - Unknown path `/does/not/exist` redirects to `/`.
+  - Invalid JSON in `snackbar-cart` → empty cart on reload, with no console errors.
+  - Stored `[kebab×2, cola×-1, water×500, fries×2]` → only water (clamped to 99, its + button disabled) and fries ×2 are loaded. The badge shows 101.
+- **Lighthouse (snapshot desktop on `/` and `/cart`, navigation mobile on `/`):** Accessibility scores 100 everywhere and no colour-contrast audit fails, so the palette passes. Best Practices is 100 on desktop and 96 on mobile (because of the favicon 404).
+- Screenshots: `prd/backlog/snackbar-webshop/screenshots/` (`home-desktop.png`, `cart-desktop.png`, `home-mobile.png`, `cart-mobile.png`).
+- Findings. None of them block the scope, and I didn't fix them in this verification task:
+  - `label-content-name-mismatch` (WCAG 2.5.3 Label in Name, which Lighthouse doesn't score): the visible text is "Add to cart" but the `aria-label` is "Add Burger to cart". Voice-control users who say "click Add to cart" may not get a match. A possible fix is to keep the visible text and add the name in a visually hidden span instead of using `aria-label`.
+  - `/favicon.ico` returns 404, which logs one console error per page load. The page has no `<link rel="icon">`. An emoji SVG favicon would fix it.
+  - There's no `<meta name="description">` (SEO 60/82).
+  - On wide screens the grid is 3 columns, but every category has only 2 products, so the third column stays empty and the menu looks left-heavy.
+  - Corrupt or invalid stored data is ignored on load, but it isn't rewritten until the next cart change. That's harmless, because it's validated again on every load.
+- No app code changes in this iteration. `npm run build` passes.
+- All Implementation Tasks are now done.

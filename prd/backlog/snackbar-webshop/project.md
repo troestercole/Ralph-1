@@ -197,5 +197,5 @@ Each task should fit in one agent iteration and leave `npm run build` passing.
 
 ### Low Priority
 - [x] **Accessibility pass**: aria-labels on add / − / + / remove buttons, badge text alternative, focus styles, keyboard walk-through.
-- [ ] **Browser verification**: run the full User Flow in Chrome (DevTools MCP), take screenshots of `/` and `/cart` (desktop + mobile), and note results in progress.
+- [x] **Browser verification**: run the full User Flow in Chrome (DevTools MCP), take screenshots of `/` and `/cart` (desktop + mobile), and note results in progress.
 - [x] **Polish**: small add-to-cart animation on the badge, page `<title>` per route, README section in `app/` on how to run dev/build/test.
