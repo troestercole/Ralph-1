@@ -82,3 +82,15 @@
 - Notes for next iterations:
   - Tests inject an in-memory storage object (`{ getItem, setItem }`) instead of touching jsdom `localStorage`.
   - Component tests that mount the whole app don't go through `main.js`, so persistence is off there unless `persistCart` is called explicitly.
+
+## 2026-12-02 — Component tests ✅
+- Added `app/src/App.test.js`: integration tests that mount the real `App.vue` (header + `RouterView`) with Pinia and a memory-history router. 4 tests:
+  - HomeView "Add to cart" → header badge count and its `aria-label` update (empty → 1 → 4), button shows "Added ✓".
+  - Full User Flow: add on `/`, click the cart link, check exact line/grand totals (`€ 19,00` → − Fries `€ 16,00` → remove Margherita `€ 7,50` → + Burger `€ 12,00`), badge follows along, clear → empty state, "Back to the menu" goes to `/`.
+  - Direct visit to `/cart` with an empty cart shows the empty state, with no badge.
+  - Simulated reload: `persistCart` with an in-memory storage, then remount → cart, badge and total are restored.
+- These sit on top of the existing `ProductCard.test.js` (HomeView grouping) and `CartView.test.js` (empty state, − / + / remove / clear, cap, checkout). 48 tests total pass.
+- Verified: `npm test` and `npm run build` both pass.
+- Notes for next iterations:
+  - Find add buttons in tests by `aria-label` (`button[aria-label="Add Burger to cart"]`). If the accessibility pass changes the labels, update `App.test.js` and `ProductCard.test.js` too.
+  - `App.test.js` uses `.back-link` and the `data-test` hooks. If the styling pass renames classes, keep those working.
