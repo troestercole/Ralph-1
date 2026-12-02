@@ -1,275 +1,350 @@
 #!/usr/bin/env node
-// Ralph loop with live, human-readable output.
-//
-// Usage:
-//   node ralph.js [iterations]          run the loop (default 10 iterations)
-//   node ralph.js --replay <file>       pretty-print a saved stream-json log (no claude call)
-//
-// Runs `claude -p "<PROMPT.md>" --output-format stream-json --verbose` and renders
-// each JSON message as it arrives. Stops early when the result contains
-// <promise>COMPLETE</promise>.
 
-const { spawn } = require('node:child_process');
-const fs = require('node:fs');
-const readline = require('node:readline');
+const { spawn } = require('child_process');
+const { readFileSync, readdirSync, existsSync, writeFileSync } = require('fs');
+const { resolve, join, relative } = require('path');
+const readline = require('readline');
 
-const COMPLETE_MARKER = '<promise>COMPLETE</promise>';
-const MAX_RESULT_LINES = 8;
-const MAX_LINE_WIDTH = 200;
+const ITERATIONS = parseInt(process.argv[2] || '10', 10);
+const PRD_DIR = resolve(__dirname, 'prd/backlog');
 
-// ---------- colors ----------
-const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
-const ansi = (code) => (s) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : String(s));
-const c = {
-  dim: ansi('2'),
-  bold: ansi('1'),
-  red: ansi('31'),
-  green: ansi('32'),
-  yellow: ansi('33'),
-  blue: ansi('34'),
-  magenta: ansi('35'),
-  cyan: ansi('36'),
-};
+// ANSI colors
+const dim = (s) => `\x1b[2m${s}\x1b[0m`;
+const bold = (s) => `\x1b[1m${s}\x1b[0m`;
+const cyan = (s) => `\x1b[36m${s}\x1b[0m`;
+const green = (s) => `\x1b[32m${s}\x1b[0m`;
+const yellow = (s) => `\x1b[33m${s}\x1b[0m`;
+const magenta = (s) => `\x1b[35m${s}\x1b[0m`;
+const red = (s) => `\x1b[31m${s}\x1b[0m`;
+const blue = (s) => `\x1b[34m${s}\x1b[0m`;
 
-// ---------- helpers ----------
-const truncate = (s, n = MAX_LINE_WIDTH) => {
-  s = String(s ?? '');
-  return s.length > n ? s.slice(0, n - 1) + '…' : s;
-};
-
-const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
-
-function indentFor(msg) {
-  // Messages from subagents carry the parent's tool_use_id.
-  return msg.parent_tool_use_id ? c.dim('  │ ') : '';
+function discoverProjects() {
+  if (!existsSync(PRD_DIR)) return [];
+  return readdirSync(PRD_DIR, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .filter((d) => existsSync(join(PRD_DIR, d.name, 'project.md')))
+    .map((d) => ({
+      name: d.name,
+      dir: join(PRD_DIR, d.name),
+      projectFile: join(PRD_DIR, d.name, 'project.md'),
+      progressFile: join(PRD_DIR, d.name, 'progress.md'),
+    }));
 }
 
-function print(prefix, text) {
-  for (const line of String(text).split('\n')) console.log(prefix + line);
-}
+function selectProject(projects) {
+  return new Promise((res) => {
+    let selected = 0;
 
-function summarizeToolInput(name, input = {}) {
-  switch (name) {
-    case 'Bash':
-      return oneLine(input.command);
-    case 'Read':
-    case 'Write':
-    case 'Edit':
-    case 'NotebookEdit':
-      return input.file_path || input.notebook_path || '';
-    case 'Glob':
-    case 'Grep':
-      return input.path ? `${input.pattern} in ${input.path}` : input.pattern;
-    case 'WebFetch':
-      return input.url;
-    case 'WebSearch':
-      return input.query;
-    case 'Task':
-    case 'Agent':
-      return `${input.subagent_type ? input.subagent_type + ': ' : ''}${input.description || ''}`;
-    case 'Skill':
-      return input.skill;
-    case 'TodoWrite':
-      return `${(input.todos || []).length} todos`;
-    default: {
-      const json = JSON.stringify(input);
-      return json === '{}' ? '' : json;
-    }
-  }
-}
-
-function toolResultText(content) {
-  if (typeof content === 'string') return content;
-  if (Array.isArray(content)) {
-    return content
-      .map((b) => (b.type === 'text' ? b.text : b.type === 'image' ? '[image]' : `[${b.type}]`))
-      .join('\n');
-  }
-  return content == null ? '' : JSON.stringify(content);
-}
-
-function formatDuration(ms) {
-  if (ms == null) return '?';
-  const s = ms / 1000;
-  return s < 60 ? `${s.toFixed(1)}s` : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`;
-}
-
-// ---------- renderer ----------
-// Returns the final result text (if a result message was seen) so the loop can
-// check for the completion marker.
-function createRenderer() {
-  const state = { resultText: null, assistantText: '' };
-
-  function renderAssistant(msg) {
-    const pre = indentFor(msg);
-    for (const block of msg.message?.content || []) {
-      if (block.type === 'text' && block.text) {
-        if (!msg.parent_tool_use_id) state.assistantText += block.text + '\n';
-        print(pre, msg.parent_tool_use_id ? c.dim(block.text) : block.text);
-        console.log(pre);
-      } else if (block.type === 'thinking') {
-        if (block.thinking) print(pre + c.dim('✻ '), c.dim(block.thinking));
-        else console.log(pre + c.dim('✻ thinking…'));
-      } else if (block.type === 'tool_use') {
-        const summary = truncate(summarizeToolInput(block.name, block.input));
-        console.log(`${pre}${c.cyan('⏺')} ${c.bold(block.name)}${summary ? c.dim('(') + summary + c.dim(')') : ''}`);
-        if (block.name === 'TodoWrite') {
-          for (const t of block.input?.todos || []) {
-            const mark = t.status === 'completed' ? c.green('☒') : t.status === 'in_progress' ? c.yellow('◐') : '☐';
-            console.log(`${pre}    ${mark} ${t.content}`);
-          }
-        }
+    function render() {
+      // Move cursor up to overwrite previous render (except first time)
+      if (render.drawn) {
+        process.stdout.write(`\x1b[${projects.length}A`);
       }
-    }
-  }
-
-  function renderUser(msg) {
-    const pre = indentFor(msg);
-    const content = msg.message?.content;
-    if (!Array.isArray(content)) return;
-    for (const block of content) {
-      if (block.type !== 'tool_result') continue; // subagent prompts are shown via task_started
-      const text = toolResultText(block.content).trimEnd();
-      const lines = text ? text.split('\n') : ['(no output)'];
-      const shown = lines.slice(0, MAX_RESULT_LINES).map((l) => truncate(l));
-      const color = block.is_error ? c.red : c.dim;
-      shown.forEach((l, i) => console.log(`${pre}  ${i === 0 ? '⎿' : ' '}  ${color(l)}`));
-      if (lines.length > MAX_RESULT_LINES) {
-        console.log(`${pre}     ${c.dim(`… +${lines.length - MAX_RESULT_LINES} lines`)}`);
+      for (let i = 0; i < projects.length; i++) {
+        const marker = i === selected ? cyan('❯') : ' ';
+        const label =
+          i === selected ? bold(projects[i].name) : dim(projects[i].name);
+        process.stdout.write(`\x1b[2K  ${marker} ${label}\n`);
       }
+      render.drawn = true;
     }
-  }
 
-  function renderSystem(msg) {
-    switch (msg.subtype) {
-      case 'init':
-        console.log(c.dim(`session ${msg.session_id} · ${msg.model} · ${msg.permissionMode} · ${msg.cwd}`));
+    console.log(bold('\nSelect a project:\n'));
+    render();
+
+    process.stdin.setRawMode(true);
+    process.stdin.resume();
+
+    process.stdin.on('data', (key) => {
+      // Ctrl-C
+      if (key[0] === 3) {
+        process.stdin.setRawMode(false);
         console.log();
-        break;
-      case 'task_started':
-        console.log(`${c.magenta('▶ Agent started')} ${c.bold(msg.description || '')} ${c.dim(`(${msg.subagent_type || msg.task_type})`)}`);
-        break;
-      case 'task_notification': {
-        const ok = msg.status === 'completed';
-        const u = msg.usage || {};
-        console.log(
-          `${ok ? c.magenta('■ Agent finished') : c.red(`■ Agent ${msg.status}`)} ` +
-            c.dim(`${u.tool_uses ?? 0} tool uses · ${u.total_tokens ?? '?'} tokens · ${formatDuration(u.duration_ms)}`),
-        );
-        break;
+        process.exit(0);
       }
-      case 'permission_denied':
-        console.log(`${indentFor(msg)}${c.yellow('⚠ Permission denied:')} ${msg.tool_name} ${c.dim(msg.message || '')}`);
-        break;
-      case 'thinking_tokens':
-      case 'task_progress':
-      case 'task_updated':
-        break; // too noisy to show
-      default:
-        console.log(c.dim(`[system:${msg.subtype}]`));
-    }
-  }
 
-  function renderResult(msg) {
-    state.resultText = msg.result ?? '';
-    const status = msg.is_error ? c.red(`✖ ${msg.subtype}`) : c.green('✔ done');
-    const cost = msg.total_cost_usd != null ? `$${msg.total_cost_usd.toFixed(4)}` : '?';
-    console.log(`${status} ${c.dim(`· ${msg.num_turns} turns · ${formatDuration(msg.duration_ms)} · ${cost}`)}`);
-  }
-
-  function handle(line) {
-    if (!line.trim()) return;
-    let msg;
-    try {
-      msg = JSON.parse(line);
-    } catch {
-      console.log(c.dim(line)); // not JSON — pass it through
-      return;
-    }
-    switch (msg.type) {
-      case 'system':
-        return renderSystem(msg);
-      case 'assistant':
-        return renderAssistant(msg);
-      case 'user':
-        return renderUser(msg);
-      case 'result':
-        return renderResult(msg);
-      case 'rate_limit_event':
-        if (msg.rate_limit_info?.status !== 'allowed') {
-          console.log(c.yellow(`⚠ Rate limit: ${msg.rate_limit_info?.status} (${msg.rate_limit_info?.rateLimitType})`));
-        }
+      // Enter
+      if (key[0] === 13) {
+        process.stdin.setRawMode(false);
+        process.stdin.pause();
+        process.stdin.removeAllListeners('data');
+        console.log();
+        res(projects[selected]);
         return;
-      default:
-        console.log(c.dim(`[${msg.type}${msg.subtype ? ':' + msg.subtype : ''}]`));
+      }
+
+      // Arrow keys: escape sequences \x1b[A (up) and \x1b[B (down)
+      if (key[0] === 27 && key[1] === 91) {
+        if (key[2] === 65)
+          selected = (selected - 1 + projects.length) % projects.length; // up
+        if (key[2] === 66) selected = (selected + 1) % projects.length; // down
+        render();
+      }
+
+      // j/k vim-style
+      if (key[0] === 107) {
+        selected = (selected - 1 + projects.length) % projects.length;
+        render();
+      } // k
+      if (key[0] === 106) {
+        selected = (selected + 1) % projects.length;
+        render();
+      } // j
+    });
+  });
+}
+
+function ensureProgressFile(project) {
+  if (!existsSync(project.progressFile)) {
+    writeFileSync(project.progressFile, '', 'utf-8');
+  }
+}
+
+function buildPrompt(project) {
+  const projectRel = relative(__dirname, project.projectFile);
+  const progressRel = relative(__dirname, project.progressFile);
+
+  return [
+    '# Agent instructions',
+    '',
+    `- Find the highest-priority task in @${projectRel} and implement it.`,
+    `- Append your progress to @${progressRel} and check off the completed task in @${projectRel}.`,
+    '- Commit and push your changes.',
+    '',
+    '# Guidelines',
+    '',
+    '- Only work on a single task.',
+    '- If the Project is complete, output <promise>COMPLETE</promise>.',
+  ].join('\n');
+}
+
+function runIteration(iteration, prompt) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      'claude',
+      ['-p', '--output-format', 'stream-json', '--verbose', prompt],
+      {
+        env: { ...process.env, CLAUDECODE: undefined },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
+
+    let finalResult = null;
+    let buffer = '';
+
+    child.stdout.on('data', (chunk) => {
+      buffer += chunk.toString();
+      const lines = buffer.split('\n');
+      buffer = lines.pop(); // keep incomplete line in buffer
+
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        try {
+          const msg = JSON.parse(line);
+          handleMessage(msg);
+          if (msg.type === 'result') {
+            finalResult = msg;
+          }
+        } catch {
+          // not valid JSON, skip
+        }
+      }
+    });
+
+    child.stderr.on('data', (chunk) => {
+      process.stderr.write(dim(chunk.toString()));
+    });
+
+    child.on('close', (code) => {
+      // flush remaining buffer
+      if (buffer.trim()) {
+        try {
+          const msg = JSON.parse(buffer);
+          handleMessage(msg);
+          if (msg.type === 'result') finalResult = msg;
+        } catch {}
+      }
+
+      if (code !== 0 && !finalResult) {
+        reject(new Error(`claude exited with code ${code}`));
+      } else {
+        resolve(finalResult);
+      }
+    });
+  });
+}
+
+function handleMessage(msg) {
+  switch (msg.type) {
+    case 'system':
+      if (msg.subtype === 'init') {
+        console.log(dim(`  Session: ${msg.session_id}`));
+        console.log(
+          dim(`  Model: ${msg.model}  |  Tools: ${msg.tools?.length || 0}`),
+        );
+      }
+      break;
+
+    case 'assistant':
+      handleAssistantMessage(msg);
+      break;
+
+    case 'user':
+      handleUserMessage(msg);
+      break;
+
+    case 'result':
+      handleResult(msg);
+      break;
+  }
+}
+
+function handleAssistantMessage(msg) {
+  const contents = msg.message?.content || [];
+
+  for (const block of contents) {
+    switch (block.type) {
+      case 'thinking':
+        // Show a truncated preview of thinking
+        const thought = block.thinking?.replace(/\n/g, ' ').slice(0, 200);
+        if (thought) {
+          console.log(
+            dim(
+              `  [thinking] ${thought}${block.thinking.length > 200 ? '...' : ''}`,
+            ),
+          );
+        }
+        break;
+
+      case 'text':
+        if (block.text) {
+          console.log(`\n${cyan('  Claude:')} ${block.text}\n`);
+        }
+        break;
+
+      case 'tool_use':
+        printToolCall(block);
+        break;
     }
   }
-
-  return { handle, finalText: () => state.resultText ?? state.assistantText };
 }
 
-// ---------- running ----------
-function streamLines(input, onLine) {
-  const rl = readline.createInterface({ input, crlfDelay: Infinity });
-  rl.on('line', onLine);
-  return new Promise((resolve) => rl.on('close', resolve));
+function printToolCall(block) {
+  const name = block.name;
+  const input = block.input || {};
+
+  let detail = '';
+  switch (name) {
+    case 'Read':
+      detail = input.file_path || '';
+      break;
+    case 'Write':
+      detail = input.file_path || '';
+      break;
+    case 'Edit':
+      detail = input.file_path || '';
+      break;
+    case 'Bash':
+      detail = input.command || '';
+      break;
+    case 'Glob':
+      detail = input.pattern || '';
+      break;
+    case 'Grep':
+      detail = input.pattern || '';
+      break;
+    case 'WebFetch':
+      detail = input.url || '';
+      break;
+    case 'WebSearch':
+      detail = input.query || '';
+      break;
+    case 'Task':
+      detail = input.description || '';
+      break;
+    default:
+      detail = JSON.stringify(input).slice(0, 120);
+  }
+
+  console.log(`  ${yellow('tool')} ${bold(name)} ${dim(detail)}`);
 }
 
-let child = null;
-process.on('SIGINT', () => {
-  if (child) child.kill('SIGINT');
-  console.log(c.yellow('\nInterrupted.'));
-  process.exit(130);
-});
+function handleUserMessage(msg) {
+  const contents = msg.message?.content || [];
 
-async function runIteration(prompt) {
-  const renderer = createRenderer();
-  child = spawn('claude', ['-p', prompt, '--output-format', 'stream-json', '--verbose'], {
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  const exited = new Promise((resolve, reject) => {
-    child.on('error', reject);
-    child.on('close', (code) => resolve(code));
-  });
-  await streamLines(child.stdout, renderer.handle);
-  const code = await exited;
-  child = null;
-  return { code, text: renderer.finalText() };
+  for (const block of contents) {
+    if (block.type === 'tool_result') {
+      const result = msg.tool_use_result;
+      if (result) {
+        const stdout = result.stdout || '';
+        const stderr = result.stderr || '';
+        const isError = block.is_error;
+
+        if (isError) {
+          const preview = (stderr || stdout).split('\n').slice(0, 3).join('\n');
+          console.log(`  ${red('error')} ${preview}`);
+        } else if (stdout) {
+          const lines = stdout.split('\n');
+          const preview = lines.slice(0, 5).join('\n    ');
+          console.log(
+            dim(
+              `    ${preview}${lines.length > 5 ? `\n    ... (${lines.length - 5} more lines)` : ''}`,
+            ),
+          );
+        }
+      }
+    }
+  }
+}
+
+function handleResult(msg) {
+  const cost = msg.total_cost_usd;
+  const duration = msg.duration_ms;
+  const turns = msg.num_turns;
+
+  console.log(
+    dim(
+      `  Done: ${turns} turns, ${(duration / 1000).toFixed(1)}s, $${cost?.toFixed(4) || '?'}`,
+    ),
+  );
 }
 
 async function main() {
-  const args = process.argv.slice(2);
+  const projects = discoverProjects();
 
-  if (args[0] === '--replay') {
-    const renderer = createRenderer();
-    await streamLines(fs.createReadStream(args[1]), renderer.handle);
-    return;
-  }
-
-  const iterations = parseInt(args[0] ?? '10', 10);
-  if (!Number.isInteger(iterations) || iterations < 1) {
-    console.error('Usage: node ralph.js [iterations]');
+  if (projects.length === 0) {
+    console.log(red(`\nNo projects found in ${PRD_DIR}\n`));
+    console.log(dim('  Add a directory with a project.md to prd/backlog/\n'));
     process.exit(1);
   }
 
-  for (let i = 1; i <= iterations; i++) {
-    console.log(c.bold(c.blue(`\n━━━ Iteration ${i} of ${iterations} ━━━`)));
-    const prompt = fs.readFileSync('PROMPT.md', 'utf8');
-    const { code, text } = await runIteration(prompt);
+  const project =
+    projects.length === 1 ? projects[0] : await selectProject(projects);
 
-    if (code !== 0) {
-      console.error(c.red(`claude exited with code ${code}`));
-      process.exit(code ?? 1);
-    }
-    if (text.includes(COMPLETE_MARKER)) {
-      console.log(c.green(`\nAll tasks complete after ${i} iterations.`));
-      return;
+  ensureProgressFile(project);
+  const prompt = buildPrompt(project);
+
+  console.log(bold(`\nRalph — ${project.name}`));
+  console.log(dim(`  Running up to ${ITERATIONS} iterations\n`));
+
+  for (let i = 1; i <= ITERATIONS; i++) {
+    console.log(magenta(`\n--- Iteration ${i} of ${ITERATIONS} ---\n`));
+
+    try {
+      const result = await runIteration(i, prompt);
+      const text = result?.result || '';
+
+      if (text.includes('<promise>COMPLETE</promise>')) {
+        console.log(green(`\nAll tasks complete after ${i} iteration(s).\n`));
+        process.exit(0);
+      }
+    } catch (err) {
+      console.error(red(`\nError in iteration ${i}: ${err.message}\n`));
+      process.exit(1);
     }
   }
-  console.log(c.yellow(`\nReached max iterations (${iterations}).`));
+
+  console.log(yellow(`\nReached max iterations (${ITERATIONS}).\n`));
 }
 
-main().catch((err) => {
-  console.error(c.red(err.stack || err));
-  process.exit(1);
-});
+main();
