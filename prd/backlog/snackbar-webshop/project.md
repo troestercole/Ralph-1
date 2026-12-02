@@ -187,7 +187,7 @@ Each task should fit in one agent iteration and leave `npm run build` passing.
 - [x] **Set up Pinia and Vitest**: `npm install pinia`, register it in `main.js`; install `vitest @vue/test-utils jsdom`, add `test` script and Vitest config (jsdom env); add one trivial passing test.
 - [x] **Add menu data and price helper**: `src/data/menu.js` (≥8 products, prices in cents, categories) and `src/utils/formatPrice.js`, with unit tests.
 - [x] **Build the cart store**: `src/stores/cart.js` with actions/getters from Requirement 5 and quantity cap 99, fully unit-tested.
-- [ ] **Build the homepage menu**: `ProductCard.vue` + rewritten `HomeView.vue` grouped by category, "Add to cart" wired to the store with "Added ✓" feedback.
+- [x] **Build the homepage menu**: `ProductCard.vue` + rewritten `HomeView.vue` grouped by category, "Add to cart" wired to the store with "Added ✓" feedback.
 - [ ] **Add header with cart badge and `/cart` route**: `AppHeader.vue` in `App.vue`, `/cart` route + catch-all redirect, `CartView.vue` listing lines with `CartLine.vue`, − / + / remove, total, clear, empty state, disabled checkout button.
 
 ### Medium Priority

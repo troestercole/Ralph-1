@@ -45,3 +45,14 @@
   - In `CartLine.vue`, disable the + button when `quantity >= MAX_QUANTITY` (import it from the store).
   - Persistence task: hydrate `lines` and filter with `getProduct` + positive integer quantities (clamp to `MAX_QUANTITY`); `$subscribe` is a simple way to save on change.
   - Inline `python3` scripts in Bash need approval; use the Edit tool for file edits.
+
+## 2026-12-02 — Build the homepage menu ✅
+- Added `app/src/components/ProductCard.vue`: shows emoji, name, description, `formatPrice` price and an "Add to cart" button (`aria-label="Add <name> to cart"`).
+  - Click calls `cart.add(id)`, emits `added`, and swaps the label to "Added ✓" for 1.2 s (timer cleared on unmount).
+- Rewrote `app/src/views/HomeView.vue`: "Snack Attack" heading + one `<section>` per category from `menuByCategory()`, responsive grid (1 → 2 cols at 600px → 3 cols at 960px).
+- Tests: `src/components/ProductCard.test.js` (card content + aria-label, add/increment + feedback reset with fake timers, HomeView renders all categories/products); 25 tests total pass.
+- Verified: `npm test` and `npm run build` both pass. Not yet checked in a browser (that's the "Browser verification" task).
+- Notes for next iterations:
+  - There's no header/badge yet, so the only visible add-to-cart feedback is the button label; the header task should add `AppHeader.vue` with the `itemCount` badge.
+  - Card styling uses hard-coded colours; the styling pass should swap them for global CSS variables.
+  - `cd .. && git ...` in one Bash call is blocked; run git from the current directory (`git add -A` covers the whole repo).
