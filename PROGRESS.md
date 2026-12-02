@@ -14,3 +14,9 @@
 - `App.vue` now renders `<RouterView />`; the "Vue App" title moved into `HomeView.vue`.
 - Not verified: `npm run build` could not be run in this session (command approval was denied) — run it next iteration.
 - Next task: add a `<RouterLink to="/hello-agent">` on the index page (`HomeView.vue`).
+
+## 2026-12-02 — Add link to /hello-agent on index page
+
+- Added `<RouterLink to="/hello-agent">Go to Hello Agent</RouterLink>` below the title in `src/views/HomeView.vue` (RouterLink is globally registered by vue-router).
+- Not verified: `npm run build` again could not be run (command approval was denied) — still needs a build check.
+- Next task: add confetti when the title is clicked (e.g. `canvas-confetti` on the `<h1>` in `HomeView.vue`).
