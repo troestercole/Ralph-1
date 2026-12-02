@@ -7,4 +7,4 @@ Set up a small web app in the app/ dir using Vue 3.
 - [x] Create a Vue 3 App
 - [x] Create a new route at /hello-agent and render a view saying "Hello World!"
 - [x] Add a link to /hello-agent on the index page
-- [ ] Add confetti when I click the title
+- [x] Add confetti when I click the title

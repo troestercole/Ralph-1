@@ -20,3 +20,11 @@
 - Added `<RouterLink to="/hello-agent">Go to Hello Agent</RouterLink>` below the title in `src/views/HomeView.vue` (RouterLink is globally registered by vue-router).
 - Not verified: `npm run build` again could not be run (command approval was denied) — still needs a build check.
 - Next task: add confetti when the title is clicked (e.g. `canvas-confetti` on the `<h1>` in `HomeView.vue`).
+
+## 2026-12-02 — Add confetti when clicking the title
+
+- Committed the previous (link) task, which had been left uncommitted.
+- Added `canvas-confetti@^1`; the `<h1>` in `src/views/HomeView.vue` now fires a confetti burst on click (pointer cursor, no text selection).
+- Verified: `npm run build` succeeds (this also covers the earlier unverified router/link changes).
+- Not verified in a browser — click the title on `/` via `npm run dev` to confirm visually.
+- All tasks in PROJECT.md are now complete.
