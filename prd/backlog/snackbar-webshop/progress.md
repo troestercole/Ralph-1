@@ -22,3 +22,14 @@
   - Put tests next to the code as `*.test.js` under `src/`.
   - In store tests, call `setActivePinia(createPinia())` in `beforeEach`.
   - `npm audit` reports a vulnerability in the dev dependencies that I didn't look into (running `npm audit` needs approval).
+
+## 2026-12-02 — Add menu data and price helper ✅
+- Added `app/src/data/menu.js`: 10 products across 5 categories (Burgers, Fries, Pizza, Snacks, Drinks), prices in integer cents, slug ids.
+  - Also exports `categories` (display order), `getProduct(id)` (Map lookup, `undefined` for unknown ids) and `menuByCategory()` → `[{ category, products }]`.
+- Added `app/src/utils/formatPrice.js`: `formatPrice(cents)` using one shared `Intl.NumberFormat('nl-BE', EUR)` → `€ 4,50`.
+- Tests: `src/data/menu.test.js` (shape, unique ids, lookup, grouping) and `src/utils/formatPrice.test.js` (basic, zero, thousands separator); 10 tests total pass.
+- Verified: `npm test` and `npm run build` both pass.
+- Notes for next iterations:
+  - Use `getProduct` in the cart store for joining lines and for ignoring unknown ids; use `menuByCategory()` in `HomeView`.
+  - `Intl` output contains non-breaking spaces (` `); normalize them in tests when comparing formatted prices.
+  - Bash heredocs containing emoji were rejected by the tool ("Contains Unicode whitespace"); write such files with the Write tool.
