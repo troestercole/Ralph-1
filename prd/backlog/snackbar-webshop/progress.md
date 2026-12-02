@@ -124,3 +124,21 @@
 - Not done:
   - Contrast ratios still not measured (a `node -e` calculation needed approval). Check them with Lighthouse or DevTools in the "Browser verification" task.
   - No real keyboard walk-through in a browser yet. jsdom covers focus moves but not visible focus rings. Do this in "Browser verification" too: Tab → skip link → cart link → add buttons; Enter adds.
+
+## 2026-12-02 — Browser verification ⛔ blocked (skipped this iteration)
+- Couldn't run it from the loop. Each of these needs approval that isn't in `.claude/settings.json`:
+  - `npm run dev` (Vite dev server)
+  - `curl` to localhost
+  - every `mcp__chrome-devtools-mcp__*` tool (`new_page` was refused)
+- To unblock, add these to `allow`: `Bash(npm run dev*)` (or `Bash(npm run preview*)`) and `mcp__chrome-devtools-mcp__*`. Or run the 8-step User Flow, the 375px check, the keyboard walk-through and a Lighthouse contrast check by hand.
+- Moved on to "Polish" (below), the next task that wasn't blocked. "Browser verification" is still unchecked.
+
+## 2026-12-02 — Polish ✅
+- Badge animation: in `AppHeader.vue` the badge has `:key="cart.itemCount"`, so it is re-created on every count change and replays a 0.35 s `badge-bump` scale animation. It's turned off with `prefers-reduced-motion: reduce`.
+- Per-route `<title>`:
+  - `router.js` adds `meta.title` (`Menu`, `Your cart`) and exports `SHOP_NAME`, `titleFor(route)` → "Your cart · Snack Attack", and `syncDocumentTitle(router)`, an `afterEach` hook that sets `document.title`.
+  - The app router uses `syncDocumentTitle`.
+- Added `app/README.md`: what the app is, the dev/build/preview/test commands, the project layout, and how to edit the menu.
+- Tests: `src/router.test.js` (3 tests: `titleFor`, titles on `/` and `/cart`, title after the catch-all redirect). 57 tests total pass.
+- Verified: `npm test` and `npm run build` both pass. I haven't watched the animation in a browser, which is blocked as noted above.
+- Notes for next iterations: only "Browser verification" is left. It needs the permissions listed above.

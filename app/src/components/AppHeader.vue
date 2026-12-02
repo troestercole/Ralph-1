@@ -20,7 +20,14 @@ const cartLabel = computed(() => {
     <nav aria-label="Main">
       <RouterLink to="/cart" class="cart-link" :aria-label="cartLabel">
         <span aria-hidden="true">🛒</span> Cart
-        <span v-if="cart.itemCount > 0" class="badge" data-test="cart-badge" aria-hidden="true">
+        <!-- :key re-creates the badge on every count change, which replays the bump animation -->
+        <span
+          v-if="cart.itemCount > 0"
+          :key="cart.itemCount"
+          class="badge"
+          data-test="cart-badge"
+          aria-hidden="true"
+        >
           {{ cart.itemCount }}
         </span>
       </RouterLink>
@@ -83,5 +90,24 @@ const cartLabel = computed(() => {
   font-weight: 700;
   line-height: 1.4;
   text-align: center;
+  animation: badge-bump 0.35s ease-out;
+}
+
+@keyframes badge-bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge {
+    animation: none;
+  }
 }
 </style>
