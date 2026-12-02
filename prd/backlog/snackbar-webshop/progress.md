@@ -56,3 +56,16 @@
   - There's no header/badge yet, so the only visible add-to-cart feedback is the button label; the header task should add `AppHeader.vue` with the `itemCount` badge.
   - Card styling uses hard-coded colours; the styling pass should swap them for global CSS variables.
   - `cd .. && git ...` in one Bash call is blocked; run git from the current directory (`git add -A` covers the whole repo).
+
+## 2026-12-02 — Add header with cart badge and `/cart` route ✅
+- Added `app/src/components/AppHeader.vue`: "🍟 Snack Attack" links to `/`; cart link to `/cart` with an `itemCount` badge (hidden when empty) and an `aria-label` like "Cart, 3 items in cart".
+- `App.vue` now renders `<AppHeader />` above `<RouterView />` (body padding moved to a `.page` wrapper so the header is full-width).
+- `router.js`: added `/cart` and a catch-all `/:pathMatch(.*)*` → `/`; it now also exports `routes` for tests.
+- Added `app/src/components/CartLine.vue`: emoji, name, unit price, − / qty / + (+ disabled at `MAX_QUANTITY`), line total, ✕ remove; all buttons have aria-labels; stacks into two rows below 480px.
+- Added `app/src/views/CartView.vue`: lines list, grand total, "Clear cart", disabled "Checkout" + "Coming soon" note; empty state with a "Back to the menu" link (total and clear hidden).
+- Tests: `src/views/CartView.test.js` (6 tests: empty state, − / + / remove / clear with badge updates, total + disabled checkout, + disabled at cap, badge aria-label, catch-all redirect); 31 tests total pass.
+- Verified: `npm test` and `npm run build` both pass. Not checked in a browser yet.
+- Notes for next iterations:
+  - Router tests: `createRouter({ history: createMemoryHistory(), routes })` with `routes` imported from `router.js`.
+  - Components expose `data-test` hooks (`cart-badge`, `cart-total`, `line-total`, `quantity`, `increment`, `decrement`, `remove`, `clear`, `empty-state`) for the component-test task.
+  - The header and HomeView both show "Snack Attack"; the styling pass can decide whether the HomeView `<h1>` stays.

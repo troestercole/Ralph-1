@@ -1,11 +1,21 @@
+<script setup>
+import AppHeader from './components/AppHeader.vue'
+</script>
+
 <template>
-  <RouterView />
+  <AppHeader />
+  <div class="page">
+    <RouterView />
+  </div>
 </template>
 
 <style>
 body {
   font-family: system-ui, sans-serif;
   margin: 0;
-  padding: 2rem;
+}
+
+.page {
+  padding: 1.5rem;
 }
 </style>
