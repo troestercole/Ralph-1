@@ -183,7 +183,7 @@ Warm, appetizing palette (e.g. mustard yellow / ketchup red on off-white), round
 Each task should fit in one agent iteration and leave `npm run build` passing.
 
 ### High Priority
-- [ ] **Clean up the demo app**: delete `HelloAgentView.vue`, the `/hello-agent` route, the confetti code, `canvas-confetti` (via `npm uninstall`), `app/example.txt` and root `example.txt`; reset `HomeView.vue` to a placeholder; set the `<title>`. Verify with grep + `npm run build`.
+- [x] **Clean up the demo app**: delete `HelloAgentView.vue`, the `/hello-agent` route, the confetti code, `canvas-confetti` (via `npm uninstall`), `app/example.txt` and root `example.txt`; reset `HomeView.vue` to a placeholder; set the `<title>`. Verify with grep + `npm run build`.
 - [ ] **Set up Pinia and Vitest**: `npm install pinia`, register it in `main.js`; install `vitest @vue/test-utils jsdom`, add `test` script and Vitest config (jsdom env); add one trivial passing test.
 - [ ] **Add menu data and price helper**: `src/data/menu.js` (≥8 products, prices in cents, categories) and `src/utils/formatPrice.js`, with unit tests.
 - [ ] **Build the cart store**: `src/stores/cart.js` with actions/getters from Requirement 5 and quantity cap 99, fully unit-tested.
