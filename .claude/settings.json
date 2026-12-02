@@ -4,12 +4,16 @@
       "Bash(npm create *)",
       "Bash(npm install *)",
       "Bash(npm run build)",
+      "Bash(npm run dev*)",
+      "Bash(npm run preview*)",
       "Bash(npm test)",
       "Bash(* --version)",
       "Bash(* --help)",
       "Bash(git add *)",
       "Bash(git commit *)",
-      "Read(//tmp/**)"
+      "Bash(git push*)",
+      "Read(//tmp/**)",
+      "mcp__chrome-devtools-mcp__*"
     ],
     "deny": ["Bash(git rm *)"],
     "defaultMode": "acceptEdits"
