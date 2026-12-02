@@ -94,3 +94,16 @@
 - Notes for next iterations:
   - Find add buttons in tests by `aria-label` (`button[aria-label="Add Burger to cart"]`). If the accessibility pass changes the labels, update `App.test.js` and `ProductCard.test.js` too.
   - `App.test.js` uses `.back-link` and the `data-test` hooks. If the styling pass renames classes, keep those working.
+
+## 2026-12-02 — Styling pass ✅
+- `App.vue` now defines global CSS variables in `:root`: palette (`--color-bg` off-white, `--color-primary` ketchup red `#b3261e`, `--color-accent` mustard `#f4b400`, `--color-muted`, `--color-border`, `--color-success`, `on-*` text colours), radii, card shadows, `--tap-size: 44px`, `--page-max: 1100px` and `--page-pad`. Also `box-sizing: border-box`, body colours/line-height, and a centred, max-width `.page`.
+- All components and views use the variables now. No hex colours are left outside `App.vue` (checked with grep).
+- Header: sticky, white with a mustard bottom border, red brand, pill-shaped cart link with a red badge.
+- HomeView: mustard hero block holding the "Snack Attack" `<h1>` and the intro; category `<h2>`s with a red underline; grid still goes 1 → 2 (600px) → 3 (960px) columns.
+- ProductCard: rounded card with a shadow and a hover lift (turned off with `prefers-reduced-motion`), emoji in a warm circle, pill-shaped "Add to cart" button (red, green when "Added ✓"), fixed min-width so the label swap doesn't shift the layout.
+- Cart: lines sit in one white rounded card; − / + / ✕ are round 44px buttons; the empty state is a dashed card with a pill-shaped "Back to the menu" button; Clear and Checkout buttons are pill-shaped. CartLine still switches to the two-row layout below 480px, with tighter padding.
+- No markup changes beyond the hero wrapper. Tests rely on the class names, `data-test` hooks, `li`/`h2` counts and the one button per card, and none of those changed.
+- Verified: `npm test` (48 pass) and `npm run build` both pass.
+- Notes for next iterations:
+  - Not checked in a browser: starting the Vite dev server (`npm run dev`) needs approval in this loop. The "Browser verification" task has to get it allowed, then check 375px and desktop.
+  - Accessibility pass: there are no custom focus styles yet; add `:focus-visible` outlines (e.g. `3px solid var(--color-ink)` with an offset) in `App.vue`. Colour pairs were picked for AA contrast (white on `#b3261e` ≈ 6.5:1, ink on mustard ≈ 9:1, muted `#6b5d50` on off-white ≈ 6:1), but they have not been measured.

@@ -193,7 +193,7 @@ Each task should fit in one agent iteration and leave `npm run build` passing.
 ### Medium Priority
 - [x] **Persist the cart to localStorage**: save on change, hydrate on start with validation (invalid JSON, unknown IDs, bad quantities, storage unavailable), with unit tests.
 - [x] **Component tests**: `HomeView` add-to-cart → badge, `CartView` totals and empty state.
-- [ ] **Styling pass**: global CSS variables, warm palette, responsive grid (1 → 2–3 columns), card and button styling, cart layout at 375px.
+- [x] **Styling pass**: global CSS variables, warm palette, responsive grid (1 → 2–3 columns), card and button styling, cart layout at 375px.
 
 ### Low Priority
 - [ ] **Accessibility pass**: aria-labels on add / − / + / remove buttons, badge text alternative, focus styles, keyboard walk-through.

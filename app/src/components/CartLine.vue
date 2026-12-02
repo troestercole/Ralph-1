@@ -58,12 +58,22 @@ const cart = useCartStore()
   grid-template-columns: auto 1fr auto auto auto;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid #e5ddd0;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cart-line:last-child {
+  border-bottom: none;
 }
 
 .emoji {
-  font-size: 1.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--color-surface-warm);
+  font-size: 1.5rem;
 }
 
 .info {
@@ -77,7 +87,7 @@ const cart = useCartStore()
 }
 
 .unit-price {
-  color: #555;
+  color: var(--color-muted);
   font-size: 0.9rem;
 }
 
@@ -88,25 +98,42 @@ const cart = useCartStore()
 }
 
 .qty {
-  min-width: 2ch;
+  min-width: 2.5ch;
+  font-weight: 600;
   text-align: center;
 }
 
 .qty-button,
 .remove-button {
-  width: 44px;
-  height: 44px;
-  border: 1px solid #e5ddd0;
-  border-radius: 8px;
-  background: #fff;
-  font: inherit;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-ink);
   font-size: 1.1rem;
   cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.qty-button:hover:not(:disabled) {
+  background: var(--color-surface-warm);
+  border-color: var(--color-accent);
 }
 
 .qty-button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.remove-button {
+  border-color: transparent;
+  color: var(--color-muted);
+}
+
+.remove-button:hover {
+  color: var(--color-primary);
+  background: var(--color-surface-warm);
 }
 
 .line-total {
@@ -121,7 +148,9 @@ const cart = useCartStore()
     grid-template-areas:
       'emoji info remove'
       'emoji qty total';
+    column-gap: 0.6rem;
     row-gap: 0.4rem;
+    padding: 0.75rem;
   }
   .emoji { grid-area: emoji; }
   .info { grid-area: info; }

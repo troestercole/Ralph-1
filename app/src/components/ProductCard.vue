@@ -54,25 +54,38 @@ onBeforeUnmount(() => clearTimeout(timer))
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 1rem;
-  border: 1px solid #e5ddd0;
-  border-radius: 12px;
-  background: #fff;
+  padding: 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+.product-card:hover {
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
 }
 
 .emoji {
-  font-size: 2rem;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 50%;
+  background: var(--color-surface-warm);
+  font-size: 1.9rem;
 }
 
 .name {
-  margin: 0;
-  font-size: 1.1rem;
+  margin: 0.25rem 0 0;
+  font-size: 1.15rem;
 }
 
 .description {
   margin: 0;
   flex: 1;
-  color: #555;
+  color: var(--color-muted);
 }
 
 .footer {
@@ -80,24 +93,41 @@ onBeforeUnmount(() => clearTimeout(timer))
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  margin-top: 0.25rem;
 }
 
 .price {
-  font-weight: 600;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
 .add-button {
-  min-height: 44px;
+  min-height: var(--tap-size);
+  min-width: 8.5rem;
   padding: 0.5rem 1rem;
   border: none;
-  border-radius: 8px;
-  background: #b3261e;
-  color: #fff;
-  font: inherit;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.add-button:hover {
+  background: var(--color-primary-hover);
 }
 
 .add-button.added {
-  background: #2e7d32;
+  background: var(--color-success);
+  color: var(--color-on-success);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card,
+  .product-card:hover {
+    transition: none;
+    transform: none;
+  }
 }
 </style>

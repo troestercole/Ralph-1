@@ -28,46 +28,58 @@ const cartLabel = computed(() => {
 
 <style scoped>
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 1.5rem;
-  background: #fff;
-  border-bottom: 1px solid #e5ddd0;
+  padding: 0.5rem var(--page-pad);
+  background: var(--color-surface);
+  border-bottom: 4px solid var(--color-accent);
+  box-shadow: var(--shadow-card);
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: var(--tap-size);
   font-size: 1.25rem;
-  font-weight: 700;
-  color: inherit;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--color-primary);
   text-decoration: none;
 }
 
 .cart-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  min-height: 44px;
-  padding: 0 0.75rem;
-  border-radius: 8px;
-  color: inherit;
+  gap: 0.4rem;
+  min-height: var(--tap-size);
+  padding: 0 0.9rem;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
   text-decoration: none;
   font-weight: 600;
+  transition: background-color 0.15s;
 }
 
 .cart-link:hover,
 .cart-link.router-link-active {
-  background: #fdf3d7;
+  background: var(--color-surface-warm);
 }
 
 .badge {
   min-width: 1.5rem;
-  padding: 0.1rem 0.4rem;
-  border-radius: 999px;
-  background: #b3261e;
-  color: #fff;
+  padding: 0.05rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.4;
   text-align: center;
 }
 </style>

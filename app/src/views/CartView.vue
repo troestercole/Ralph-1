@@ -47,31 +47,58 @@ const cart = useCartStore()
   margin: 0 auto;
 }
 
+.cart-view h1 {
+  margin: 0.5rem 0 1rem;
+  font-size: clamp(1.6rem, 5vw, 2rem);
+}
+
 .empty {
-  padding: 2rem 0;
+  padding: 2.5rem 1.5rem;
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.empty p {
+  margin: 0 0 1.25rem;
+  font-size: 1.15rem;
 }
 
 .back-link {
-  display: inline-block;
-  padding: 0.6rem 1rem;
-  border-radius: 8px;
-  background: #b3261e;
-  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-size);
+  padding: 0.5rem 1.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   text-decoration: none;
   font-weight: 600;
+}
+
+.back-link:hover {
+  background: var(--color-primary-hover);
 }
 
 .lines {
   list-style: none;
   margin: 0;
   padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 
 .total {
   display: flex;
   justify-content: flex-end;
+  align-items: baseline;
   gap: 1rem;
-  font-size: 1.25rem;
+  margin: 1.25rem 0;
+  padding: 0 1rem;
+  font-size: 1.3rem;
 }
 
 .actions {
@@ -89,29 +116,33 @@ const cart = useCartStore()
 }
 
 .note {
-  color: #555;
+  color: var(--color-muted);
   font-size: 0.9rem;
 }
 
 .clear-button,
 .checkout-button {
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
-  font: inherit;
+  min-height: var(--tap-size);
+  padding: 0.5rem 1.25rem;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
   cursor: pointer;
 }
 
 .clear-button {
-  border: 1px solid #b3261e;
-  background: #fff;
-  color: #b3261e;
+  border: 2px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.clear-button:hover {
+  background: var(--color-surface-warm);
 }
 
 .checkout-button {
   border: none;
-  background: #2e7d32;
-  color: #fff;
+  background: var(--color-success);
+  color: var(--color-on-success);
 }
 
 .checkout-button:disabled {
