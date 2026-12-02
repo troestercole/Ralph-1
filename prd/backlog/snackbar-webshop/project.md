@@ -191,7 +191,7 @@ Each task should fit in one agent iteration and leave `npm run build` passing.
 - [x] **Add header with cart badge and `/cart` route**: `AppHeader.vue` in `App.vue`, `/cart` route + catch-all redirect, `CartView.vue` listing lines with `CartLine.vue`, − / + / remove, total, clear, empty state, disabled checkout button.
 
 ### Medium Priority
-- [ ] **Persist the cart to localStorage**: save on change, hydrate on start with validation (invalid JSON, unknown IDs, bad quantities, storage unavailable), with unit tests.
+- [x] **Persist the cart to localStorage**: save on change, hydrate on start with validation (invalid JSON, unknown IDs, bad quantities, storage unavailable), with unit tests.
 - [ ] **Component tests**: `HomeView` add-to-cart → badge, `CartView` totals and empty state.
 - [ ] **Styling pass**: global CSS variables, warm palette, responsive grid (1 → 2–3 columns), card and button styling, cart layout at 375px.
 

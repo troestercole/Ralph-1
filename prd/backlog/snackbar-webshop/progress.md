@@ -69,3 +69,16 @@
   - Router tests: `createRouter({ history: createMemoryHistory(), routes })` with `routes` imported from `router.js`.
   - Components expose `data-test` hooks (`cart-badge`, `cart-total`, `line-total`, `quantity`, `increment`, `decrement`, `remove`, `clear`, `empty-state`) for the component-test task.
   - The header and HomeView both show "Snack Attack"; the styling pass can decide whether the HomeView `<h1>` stays.
+
+## 2026-12-02 — Persist the cart to localStorage ✅
+- Added `app/src/stores/cartPersistence.js` (key `snackbar-cart`):
+  - `parseStoredCart(raw)` validates stored data: invalid JSON / non-array → `[]`; drops unknown product ids, non-integer or ≤ 0 quantities, malformed entries and duplicate ids; clamps quantities to `MAX_QUANTITY`.
+  - `loadCart(storage)` / `saveCart(lines, storage)` wrap all storage access in try/catch (and handle `localStorage` being missing or throwing on access), so the cart keeps working in memory.
+  - `persistCart(cart, storage)` hydrates `cart.lines`, then saves on every change via `$subscribe` (`detached`, `flush: 'sync'`); it returns an unsubscribe function.
+- `main.js` creates the Pinia instance and calls `persistCart(useCartStore(pinia))` before mounting.
+- Persistence is wired in `main.js`, not inside the store, so existing store/component tests don't share jsdom `localStorage` state.
+- Tests: `src/stores/cartPersistence.test.js` (13 tests: valid/invalid/corrupt data, unknown ids, bad quantities, duplicates, clamping, round-trip, throwing storage, hydrate, save on every action, simulated reload, unsubscribe); 44 tests total pass.
+- Verified: `npm test` and `npm run build` both pass. Reload persistence has not been checked in a real browser yet (that's the "Browser verification" task).
+- Notes for next iterations:
+  - Tests inject an in-memory storage object (`{ getItem, setItem }`) instead of touching jsdom `localStorage`.
+  - Component tests that mount the whole app don't go through `main.js`, so persistence is off there unless `persistCart` is called explicitly.
