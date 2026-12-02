@@ -196,6 +196,6 @@ Each task should fit in one agent iteration and leave `npm run build` passing.
 - [x] **Styling pass**: global CSS variables, warm palette, responsive grid (1 → 2–3 columns), card and button styling, cart layout at 375px.
 
 ### Low Priority
-- [ ] **Accessibility pass**: aria-labels on add / − / + / remove buttons, badge text alternative, focus styles, keyboard walk-through.
+- [x] **Accessibility pass**: aria-labels on add / − / + / remove buttons, badge text alternative, focus styles, keyboard walk-through.
 - [ ] **Browser verification**: run the full User Flow in Chrome (DevTools MCP), take screenshots of `/` and `/cart` (desktop + mobile), and note results in progress.
 - [ ] **Polish**: small add-to-cart animation on the badge, page `<title>` per route, README section in `app/` on how to run dev/build/test.

@@ -46,6 +46,9 @@ onBeforeUnmount(() => clearTimeout(timer))
         {{ justAdded ? 'Added ✓' : 'Add to cart' }}
       </button>
     </div>
+    <span class="visually-hidden" role="status" data-test="add-status">
+      {{ justAdded ? `${product.name} added to cart` : '' }}
+    </span>
   </article>
 </template>
 

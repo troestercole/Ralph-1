@@ -1,18 +1,32 @@
 <script setup>
+import { ref, watch, nextTick } from 'vue'
 import { RouterLink } from 'vue-router'
 import CartLine from '../components/CartLine.vue'
 import { useCartStore } from '../stores/cart.js'
 import { formatPrice } from '../utils/formatPrice.js'
 
 const cart = useCartStore()
+const heading = ref(null)
+
+// Removing a line (✕, − to zero, or Clear) deletes the focused button.
+// Move focus to the heading so keyboard users don't get dropped on <body>.
+watch(
+  () => cart.items.length,
+  async (count, previous) => {
+    if (count >= previous) return
+    await nextTick()
+    const active = document.activeElement
+    if (!active || active === document.body) heading.value?.focus()
+  },
+)
 </script>
 
 <template>
   <main class="cart-view">
-    <h1>Your cart</h1>
+    <h1 ref="heading" tabindex="-1">Your cart</h1>
 
     <div v-if="cart.items.length === 0" class="empty" data-test="empty-state">
-      <p>Your cart is empty. Hungry? 🍔</p>
+      <p>Your cart is empty. Hungry? <span aria-hidden="true">🍔</span></p>
       <RouterLink to="/" class="back-link">Back to the menu</RouterLink>
     </div>
 
@@ -21,7 +35,7 @@ const cart = useCartStore()
         <CartLine v-for="item in cart.items" :key="item.productId" :item="item" />
       </ul>
 
-      <p class="total">
+      <p class="total" aria-live="polite">
         <span>Total</span>
         <strong data-test="cart-total">{{ formatPrice(cart.total) }}</strong>
       </p>

@@ -3,8 +3,9 @@ import AppHeader from './components/AppHeader.vue'
 </script>
 
 <template>
+  <a href="#content" class="skip-link">Skip to content</a>
   <AppHeader />
-  <div class="page">
+  <div id="content" class="page" tabindex="-1">
     <RouterView />
   </div>
 </template>
@@ -66,5 +67,47 @@ button {
   max-width: var(--page-max);
   margin: 0 auto;
   padding: var(--page-pad);
+}
+
+/* Keyboard focus: a clear ring on every interactive element. */
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+/* Elements focused from code (tabindex="-1") don't need a ring. */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* Hidden visually, still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-ink);
+  color: var(--color-surface);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-150%);
+}
+
+.skip-link:focus {
+  transform: none;
 }
 </style>

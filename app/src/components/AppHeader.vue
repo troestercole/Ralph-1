@@ -17,12 +17,14 @@ const cartLabel = computed(() => {
     <RouterLink to="/" class="brand">
       <span aria-hidden="true">🍟</span> Snack Attack
     </RouterLink>
-    <RouterLink to="/cart" class="cart-link" :aria-label="cartLabel">
-      <span aria-hidden="true">🛒</span> Cart
-      <span v-if="cart.itemCount > 0" class="badge" data-test="cart-badge" aria-hidden="true">
-        {{ cart.itemCount }}
-      </span>
-    </RouterLink>
+    <nav aria-label="Main">
+      <RouterLink to="/cart" class="cart-link" :aria-label="cartLabel">
+        <span aria-hidden="true">🛒</span> Cart
+        <span v-if="cart.itemCount > 0" class="badge" data-test="cart-badge" aria-hidden="true">
+          {{ cart.itemCount }}
+        </span>
+      </RouterLink>
+    </nav>
   </header>
 </template>
 

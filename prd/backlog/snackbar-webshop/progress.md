@@ -107,3 +107,20 @@
 - Notes for next iterations:
   - Not checked in a browser: starting the Vite dev server (`npm run dev`) needs approval in this loop. The "Browser verification" task has to get it allowed, then check 375px and desktop.
   - Accessibility pass: there are no custom focus styles yet; add `:focus-visible` outlines (e.g. `3px solid var(--color-ink)` with an offset) in `App.vue`. Colour pairs were picked for AA contrast (white on `#b3261e` ≈ 6.5:1, ink on mustard ≈ 9:1, muted `#6b5d50` on off-white ≈ 6:1), but they have not been measured.
+
+## 2026-12-02 — Accessibility pass ✅
+- Already in place from earlier tasks: aria-labels on add / − / + / ✕ buttons, the badge's text alternative (the cart link's `aria-label` reads "Cart, 3 items in cart" and the visual badge is `aria-hidden`), real `<button>`s, 44px tap targets.
+- `App.vue`:
+  - Global `:focus-visible` ring (`3px solid var(--color-ink)`, 3px offset). Elements with `tabindex="-1"` that get focus from code show no ring.
+  - "Skip to content" link, shown only on focus, that targets `#content` (the `.page` wrapper, `tabindex="-1"`).
+  - Global `.visually-hidden` utility class.
+- `AppHeader.vue`: cart link sits in `<nav aria-label="Main">`.
+- `ProductCard.vue`: a visually hidden `role="status"` region announces "Burger added to cart" while "Added ✓" shows. The button's `aria-label` overrides the label swap, so screen readers didn't hear the feedback before.
+- `CartView.vue`:
+  - When a line disappears (✕, − to 0, Clear) and focus fell back to `<body>`, focus moves to the "Your cart" `<h1>` (`tabindex="-1"`). Focus is left alone if it's still on something else.
+  - Total has `aria-live="polite"`; the empty-state 🍔 is `aria-hidden`.
+- Tests: `src/a11y.test.js` (6 tests: skip link target, every button on `/` and `/cart` has an accessible name, − / + / ✕ labels, focus moves to the heading after remove and clear, focus not stolen otherwise, status announcement appears and clears). 54 tests total pass.
+- Verified: `npm test` and `npm run build` both pass.
+- Not done:
+  - Contrast ratios still not measured (a `node -e` calculation needed approval). Check them with Lighthouse or DevTools in the "Browser verification" task.
+  - No real keyboard walk-through in a browser yet. jsdom covers focus moves but not visible focus rings. Do this in "Browser verification" too: Tab → skip link → cart link → add buttons; Enter adds.
