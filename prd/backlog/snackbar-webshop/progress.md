@@ -33,3 +33,15 @@
   - Use `getProduct` in the cart store for joining lines and for ignoring unknown ids; use `menuByCategory()` in `HomeView`.
   - `Intl` output contains non-breaking spaces (` `); normalize them in tests when comparing formatted prices.
   - Bash heredocs containing emoji were rejected by the tool ("Contains Unicode whitespace"); write such files with the Write tool.
+
+## 2026-12-02 — Build the cart store ✅
+- Added `app/src/stores/cart.js`: Pinia store `useCartStore` (id `cart`), state `lines: [{ productId, quantity }]`.
+  - Actions: `add` (ignores unknown ids, increments existing line), `increment`, `decrement` (removes line at 0), `remove`, `clear`.
+  - Getters: `items` (line + `product` + `lineTotal` in cents, skips unknown ids), `itemCount`, `total` (cents), and `quantityOf(id)` helper.
+  - Exports `MAX_QUANTITY = 99`; `add`/`increment` never exceed it.
+- Tests: `src/stores/cart.test.js` (12 tests: add/dedupe, unknown id, inc/dec, dec to 0, remove, clear, cap 99, items join, itemCount/total for the User Flow cart); 22 tests total pass.
+- Verified: `npm test` and `npm run build` both pass.
+- Notes for next iterations:
+  - In `CartLine.vue`, disable the + button when `quantity >= MAX_QUANTITY` (import it from the store).
+  - Persistence task: hydrate `lines` and filter with `getProduct` + positive integer quantities (clamp to `MAX_QUANTITY`); `$subscribe` is a simple way to save on change.
+  - Inline `python3` scripts in Bash need approval; use the Edit tool for file edits.
