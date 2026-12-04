@@ -8,14 +8,19 @@
       "Bash(npm run preview*)",
       "Bash(npm test)",
       "Bash(* --version)",
-      "Bash(* --help)",
+      "Bash(* --help *)",
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(git push*)",
       "Read(//tmp/**)",
       "mcp__chrome-devtools-mcp__*"
     ],
-    "deny": ["Bash(git rm *)"],
+    "deny": ["Read(.env*)", "Bash(rm *)", "Bash(git rm *)"],
     "defaultMode": "acceptEdits"
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": true
   }
 }
