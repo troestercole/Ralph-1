@@ -174,3 +174,10 @@
 - `src/index.tsx` runs it after arg parsing and `--help`, before `createCliRenderer`. On failure it prints `ralph: <message>` to stderr and sets `process.exitCode = 1`, so the TUI never starts and there's no `process.exit()`.
 - Added `src/lib/preflight.test.ts` (4 tests). All 104 tests pass and typecheck passes. Verified by hand: `PATH=/usr/bin:/bin bun run src/index.tsx --yolobox` prints the error and exits 1.
 - Notes: `claude` itself isn't checked up front. A missing `claude` still surfaces per agent as a `spawnError` (the tab goes to error). It could be added here later if wanted. Next medium-priority task: the `package.json` bin field.
+
+## 2026-12-05 — package.json bin field
+
+- `ralph-cli/package.json`: added `"bin": { "ralph": "./src/index.tsx" }`. Bun runs the TSX entry directly through its `#!/usr/bin/env bun` shebang, and the file is already executable. Removed `"private": true` so `bun install -g ralph-cli` can work once the package is published. Added a `files` whitelist (src without tests, tsconfig.json, bunfig.toml, README.md). `bun pm pack --dry-run` packs 28 files and no tests.
+- Added `src/package.test.ts` (3 tests): the bin mapping, that the entry is executable with the bun shebang, and that `files`/private are set. All 107 tests pass and typecheck passes.
+- Checked by hand: `bun link` in `ralph-cli/` creates `~/.bun/bin/ralph`. From `/tmp`, `ralph --help` prints the usage and `ralph --bogus` exits 1. I unlinked afterwards. README now has a global-install section.
+- Notes for the build/install-cli script task: `bun link` already gives a working global install with no build step. An `install-cli` script can just wrap `bun link`. A `build` script could run `bun build src/index.tsx --target bun --outdir dist` (`dist` is gitignored). If bin is pointed at a dist bundle, check that OpenTUI's native/FFI assets still resolve from the bundle. `~/.bun/bin` has to be on PATH. `bun pm bin -g` fails here with "No package.json was found for directory ~/.bun/install/global", so don't depend on it in scripts.

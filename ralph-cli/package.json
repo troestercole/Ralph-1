@@ -4,7 +4,17 @@
   "description": "Multi-agent TUI for running Ralph PRD loops",
   "module": "src/index.tsx",
   "type": "module",
-  "private": true,
+  "bin": {
+    "ralph": "./src/index.tsx"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "tsconfig.json",
+    "bunfig.toml",
+    "README.md"
+  ],
   "scripts": {
     "dev": "bun run --watch src/index.tsx",
     "start": "bun run src/index.tsx",

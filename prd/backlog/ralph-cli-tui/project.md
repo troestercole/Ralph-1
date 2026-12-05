@@ -309,7 +309,7 @@ Press c to spawn a new agent.
 - [x] Handle terminal resize responsively via `useTerminalDimensions`
 - [x] Add quit confirmation when agents are still running
 - [x] Validate yolobox is installed when `--yolobox` is passed (pre-flight check)
-- [ ] Configure `package.json` bin field for global installation
+- [x] Configure `package.json` bin field for global installation
 - [ ] Create a build and install-cli script in `package.json`
 
 ### Low Priority

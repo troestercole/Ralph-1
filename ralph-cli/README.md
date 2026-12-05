@@ -16,6 +16,16 @@ To run:
 bun dev
 ```
 
+To install the `ralph` command globally (local dev, runs from this checkout):
+
+```bash
+bun link
+ralph --help   # needs ~/.bun/bin on your PATH
+```
+
+`bun unlink` removes it. Once the package is published, `bun install -g ralph-cli` works the same way.
+Run `ralph` from the project root that contains `prd/backlog/`.
+
 To typecheck:
 
 ```bash
