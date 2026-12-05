@@ -18,7 +18,10 @@
   "scripts": {
     "dev": "bun run --watch src/index.tsx",
     "start": "bun run src/index.tsx",
-    "typecheck": "tsc --noEmit"
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "build": "bun build src/index.tsx --compile --outfile dist/ralph",
+    "install-cli": "bun run build && bun scripts/install-cli.ts"
   },
   "devDependencies": {
     "@types/bun": "1.4.4",

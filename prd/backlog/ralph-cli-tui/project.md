@@ -310,7 +310,7 @@ Press c to spawn a new agent.
 - [x] Add quit confirmation when agents are still running
 - [x] Validate yolobox is installed when `--yolobox` is passed (pre-flight check)
 - [x] Configure `package.json` bin field for global installation
-- [ ] Create a build and install-cli script in `package.json`
+- [x] Create a build and install-cli script in `package.json`
 
 ### Low Priority
 

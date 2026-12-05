@@ -181,3 +181,14 @@
 - Added `src/package.test.ts` (3 tests): the bin mapping, that the entry is executable with the bun shebang, and that `files`/private are set. All 107 tests pass and typecheck passes.
 - Checked by hand: `bun link` in `ralph-cli/` creates `~/.bun/bin/ralph`. From `/tmp`, `ralph --help` prints the usage and `ralph --bogus` exits 1. I unlinked afterwards. README now has a global-install section.
 - Notes for the build/install-cli script task: `bun link` already gives a working global install with no build step. An `install-cli` script can just wrap `bun link`. A `build` script could run `bun build src/index.tsx --target bun --outdir dist` (`dist` is gitignored). If bin is pointed at a dist bundle, check that OpenTUI's native/FFI assets still resolve from the bundle. `~/.bun/bin` has to be on PATH. `bun pm bin -g` fails here with "No package.json was found for directory ~/.bun/install/global", so don't depend on it in scripts.
+
+## 2026-12-05 — build and install-cli scripts
+
+- `ralph-cli/package.json` scripts:
+  - `build` runs `bun build src/index.tsx --compile --outfile dist/ralph`. It produces a standalone executable for the current platform (about 118 MB) with the Bun runtime and OpenTUI's native lib embedded, so it needs neither Bun nor node_modules at runtime. A plain `bun build --target bun` bundle fails because OpenTUI dynamically imports every platform package (`@opentui/core-win32-arm64` and so on). `--compile` works without any `--external` flags.
+  - `install-cli` runs `bun run build && bun scripts/install-cli.ts`.
+  - Also added `test` (`bun test`).
+- Added `scripts/install-cli.ts`. `installDir(env)` picks `$RALPH_INSTALL_DIR`, then `$BUN_INSTALL/bin`, then `~/.bun/bin`. `installBinary(src, dir)` creates the dir, unlinks any existing `ralph` before copying (a `bun link` symlink points at `src/index.tsx`, and a plain copy would overwrite the source), and sets mode 755. It prints a note when the dir isn't on PATH, sets `process.exitCode = 1` on failure, and never calls `process.exit()`.
+- Tests: `scripts/install-cli.test.ts` (4 tests, including the symlink case) and 2 script assertions in `src/package.test.ts`. All 113 tests pass and typecheck passes. Checked by hand: `RALPH_INSTALL_DIR=/tmp/ralphbin bun run install-cli`, then from /tmp `ralph --help` works and `--bogus` exits 1. The compiled binary also renders the empty-state TUI in a pty from an unrelated directory.
+- README documents both scripts. `scripts/` isn't in the `files` whitelist because it's for dev only.
+- Next: the low-priority tasks. Auto-scroll is probably already handled, since AgentPanel's scrollbox is sticky-bottom, so check that first. `--help` already exists and only needs to be checked off.

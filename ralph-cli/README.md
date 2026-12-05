@@ -24,6 +24,16 @@ ralph --help   # needs ~/.bun/bin on your PATH
 ```
 
 `bun unlink` removes it. Once the package is published, `bun install -g ralph-cli` works the same way.
+
+To build a standalone binary (no Bun or `node_modules` needed at runtime, current platform only):
+
+```bash
+bun run build          # -> dist/ralph
+bun run install-cli    # build, then copy dist/ralph into ~/.bun/bin
+```
+
+`install-cli` installs to `$RALPH_INSTALL_DIR` if set, otherwise `$BUN_INSTALL/bin` (default `~/.bun/bin`).
+It replaces a `bun link` symlink there rather than writing through it.
 Run `ralph` from the project root that contains `prd/backlog/`.
 
 To typecheck:

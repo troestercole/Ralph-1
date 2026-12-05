@@ -21,3 +21,13 @@ describe("package.json bin", () => {
     expect(pkg.private).toBeUndefined();
   });
 });
+
+describe("package.json scripts", () => {
+  test("build compiles a standalone dist/ralph binary", () => {
+    expect(pkg.scripts.build).toBe("bun build src/index.tsx --compile --outfile dist/ralph");
+  });
+
+  test("install-cli builds then installs the binary", () => {
+    expect(pkg.scripts["install-cli"]).toBe("bun run build && bun scripts/install-cli.ts");
+  });
+});
