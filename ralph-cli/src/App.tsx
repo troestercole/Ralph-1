@@ -1,6 +1,6 @@
-import { TextAttributes } from "@opentui/core";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { AgentPanel } from "./components/AgentPanel.tsx";
+import { EmptyState } from "./components/EmptyState.tsx";
 import { SpawnModal } from "./components/SpawnModal.tsx";
 import { TabBar } from "./components/TabBar.tsx";
 import { StatusBar, formatCost } from "./components/StatusBar.tsx";
@@ -121,14 +121,3 @@ export function AppLayout({
     </box>
   );
 }
-
-function EmptyState({ prdDir, useYolobox }: { prdDir: string; useYolobox: boolean }) {
-  return (
-    <box alignItems="center" justifyContent="center" flexGrow={1}>
-      <text attributes={TextAttributes.DIM}>No agents running.</text>
-      <text attributes={TextAttributes.DIM}>Press c to spawn a new agent.</text>
-      <text attributes={TextAttributes.DIM}>{`${prdDir}${useYolobox ? " · yolobox" : ""}`}</text>
-    </box>
-  );
-}
-

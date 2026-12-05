@@ -136,3 +136,10 @@
 - `AgentPanel.tsx` now renders `<LogEntry>`. The old `LogLines`/`entryStyle` helpers are gone.
 - Added `src/components/LogEntry.test.tsx` (5 tests: round-trip with formatLogEntry, per-kind styles, and a render). All 82 tests pass and typecheck passes.
 - Notes: entries still use index keys. That's fine until the 5000-entry cap starts trimming from the front. Next medium-priority task: the empty state. App already shows one, so that task is probably only a check plus polish (centering).
+
+## 2026-12-05 — Empty state
+
+- Moved the empty state out of App.tsx into `src/components/EmptyState.tsx`. `EmptyState({ prdDir, useYolobox })` is centered on both axes in the content area. It shows a bold "No agents running." line, then "Press c to spawn a new agent." with the `c` in bold cyan, then a blank line and a dim context line from the pure `emptyStateContext()` ("PRDs from prd/backlog", plus " · yolobox sandbox" when that flag is set).
+- It shows at startup and again after the last tab is closed (`activeIndex === -1`).
+- Added `src/components/EmptyState.test.tsx` (2 tests, including a check that the text is centered horizontally and vertically). The existing App empty-state test still passes. All 84 tests pass and typecheck passes.
+- Next medium-priority task: agent status indicators in tabs. TabBar already shows `STATUS_ICON` per tab, so that one is probably mostly verification as well.
