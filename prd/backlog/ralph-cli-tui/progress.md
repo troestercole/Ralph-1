@@ -88,3 +88,13 @@
 - Moved `STATUS_ICON`/`STATUS_COLOR` into `src/lib/status.ts` and added `STATUS_LABEL`. App.tsx re-exports the first two. App.tsx now renders `<AgentPanel key={active.id} runner={active.runner} />` in place of the placeholder `ActiveAgentRegion`.
 - Added `src/lib/format.test.ts` and `src/components/AgentPanel.test.tsx`, which uses a scripted fake spawner that emits init, thinking, text, and tool_use messages. All 52 tests pass and typecheck passes.
 - Notes for LogEntry.tsx: replace the `LogLines`/`entryStyle` helpers in AgentPanel with `<LogEntry entry={...} />` and use spans for the mixed styling the PRD asks for (cyan "Claude:" prefix, yellow "tool" label with a bold name and dim detail). `formatLogEntry` can stay as the text source. Entries use index keys. That's fine for now, but logs are trimmed from the front at 5000 entries, so a stable id per entry would avoid re-rendering everything once that cap is hit.
+
+## 2026-12-05 — SpawnModal.tsx
+
+- Added `src/components/SpawnModal.tsx`: `SpawnModal({ prdDir, runningDirs?, onSpawn, onClose, discover?, cwd? })` is an absolute-positioned, centered, rounded-border box (zIndex 100, sized from `useTerminalDimensions`) holding a focused `<select>`. It calls `discoverPrds(prdDir)` on mount, so mount it only while the modal is open and newly added PRDs will show up. The select's built-in bindings cover j/k, Up/Down, and Enter. `onSelect` calls `onSpawn(prd)`, and Escape (through `useKeyboard`) calls `onClose`.
+  - PRDs that already have a running agent are listed as `name (running)` and can still be selected. `<select>` can't dim a single row, so they get this suffix in place of dimming.
+  - No PRDs: shows "No eligible PRDs found in <prdDir>", and Enter or Escape closes the modal.
+  - `prdOptions(prds, runningDirs)` is exported and pure.
+- `App.tsx`: `App` owns `modalOpen` state and passes `modalOpen`/`onOpenModal`/`onCloseModal` to `AppLayout`. `AppLayout` renders the modal over the layout and builds `runningDirs` from agents whose status is running. On spawn it calls `manager.spawnAgent(prd)` and then closes the modal.
+- Tests: added `src/components/SpawnModal.test.tsx` (5 tests covering listing, j/Down + Enter, Escape, and the empty state) and an App test where the modal is open and Enter spawns a tab. All 58 tests pass and typecheck passes.
+- Notes for the keyboard-shortcuts task: nothing opens the modal yet. Bind `c` to `onOpenModal` (passed into AppLayout). While `modalOpen` is true, the global handler must ignore c/x/q/[/] because the modal's select and Escape handler already own the keyboard. In tests, Escape needs about 100ms after `pressEscape()` because of the input parser's escape-sequence timeout.

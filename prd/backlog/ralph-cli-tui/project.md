@@ -296,7 +296,7 @@ Press c to spawn a new agent.
 - [x] Build `useAgentManager` hook — multi-agent state with active tab tracking
 - [x] Build `App.tsx` root layout — tab bar, content area, status bar
 - [x] Build `AgentPanel.tsx` — scrollbox with parsed log entries
-- [ ] Build `SpawnModal.tsx` — modal overlay with PRD select list
+- [x] Build `SpawnModal.tsx` — modal overlay with PRD select list
 - [ ] Build `StatusBar.tsx` — iteration progress, cost, keyboard hints
 - [ ] Build `TabBar.tsx` — tab-select with agent status indicators
 - [ ] Wire up global keyboard shortcuts (c, x, q, [, ], Escape)

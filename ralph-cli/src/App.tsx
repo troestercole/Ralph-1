@@ -1,5 +1,7 @@
 import { TextAttributes } from "@opentui/core";
+import { useMemo, useState } from "react";
 import { AgentPanel } from "./components/AgentPanel.tsx";
+import { SpawnModal } from "./components/SpawnModal.tsx";
 import { useAgentManager } from "./hooks/useAgentManager.ts";
 import type { AgentManager, AgentSummary, ManagerOptions, ManagerState } from "./lib/agentManager.ts";
 import { STATUS_COLOR, STATUS_ICON } from "./lib/status.ts";
@@ -17,7 +19,18 @@ export interface AppProps {
 /** Root component: owns the AgentManager and renders the layout. */
 export function App({ iterations, useYolobox, prdDir, createRunner }: AppProps) {
   const { manager, state } = useAgentManager({ maxIterations: iterations, yolobox: useYolobox, createRunner });
-  return <AppLayout manager={manager} state={state} prdDir={prdDir} useYolobox={useYolobox} />;
+  const [modalOpen, setModalOpen] = useState(false);
+  return (
+    <AppLayout
+      manager={manager}
+      state={state}
+      prdDir={prdDir}
+      useYolobox={useYolobox}
+      modalOpen={modalOpen}
+      onOpenModal={() => setModalOpen(true)}
+      onCloseModal={() => setModalOpen(false)}
+    />
+  );
 }
 
 export interface AppLayoutProps {
@@ -25,14 +38,22 @@ export interface AppLayoutProps {
   state: ManagerState;
   prdDir: string;
   useYolobox: boolean;
+  /** Spawn modal visibility (owned by App; the `c` shortcut calls onOpenModal). */
+  modalOpen?: boolean;
+  onOpenModal?: () => void;
+  onCloseModal?: () => void;
 }
 
 /**
  * Three-row layout: tab bar (top), content area (active agent or empty state), status bar (bottom).
  * The tab bar and status bar regions are placeholders that TabBar / StatusBar replace.
  */
-export function AppLayout({ state, prdDir, useYolobox }: AppLayoutProps) {
+export function AppLayout({ manager, state, prdDir, useYolobox, modalOpen = false, onCloseModal }: AppLayoutProps) {
   const active = state.activeIndex >= 0 ? state.agents[state.activeIndex] : undefined;
+  const runningDirs = useMemo(
+    () => new Set(state.agents.filter((a) => a.status === "running").map((a) => a.runner.getState().prd.dir)),
+    [state.agents],
+  );
   return (
     <box flexDirection="column" flexGrow={1}>
       <TabBarRegion state={state} />
@@ -40,6 +61,17 @@ export function AppLayout({ state, prdDir, useYolobox }: AppLayoutProps) {
         {active ? <AgentPanel key={active.id} runner={active.runner} /> : <EmptyState prdDir={prdDir} useYolobox={useYolobox} />}
       </box>
       <StatusBarRegion state={state} active={active} />
+      {modalOpen && (
+        <SpawnModal
+          prdDir={prdDir}
+          runningDirs={runningDirs}
+          onClose={() => onCloseModal?.()}
+          onSpawn={(prd) => {
+            manager.spawnAgent(prd);
+            onCloseModal?.();
+          }}
+        />
+      )}
     </box>
   );
 }

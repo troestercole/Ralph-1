@@ -6,6 +6,9 @@ import { AgentRunner, type Spawner } from "./lib/agent.ts";
 import { AgentManager } from "./lib/agentManager.ts";
 import type { ProcessExit } from "./lib/process.ts";
 import type { Prd } from "./types.ts";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const mkPrd = (name: string): Prd => ({
   name,
@@ -77,5 +80,38 @@ describe("AppLayout", () => {
     expect(frame).toContain("cart-upsell — Iter 1/30");
     expect(frame).toContain("Iteration 1");
     expect(frame).not.toContain("No agents running.");
+  });
+
+  test("open spawn modal lists PRDs; Enter spawns a tab and closes it", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ralph-app-"));
+    mkdirSync(join(root, "snackbar"));
+    writeFileSync(join(root, "snackbar", "project.md"), "# x\n");
+    const manager = mkManager();
+    let closed = 0;
+    const setup = await testRender(
+      <AppLayout
+        manager={manager}
+        state={manager.getState()}
+        prdDir={root}
+        useYolobox={false}
+        modalOpen
+        onCloseModal={() => closed++}
+      />,
+      { width: 80, height: 16 },
+    );
+    cleanup = async () => {
+      act(() => setup.renderer.destroy());
+      await manager.stopAll();
+      rmSync(root, { recursive: true, force: true });
+    };
+    await setup.renderOnce();
+    expect(setup.captureCharFrame()).toContain("Spawn agent");
+    expect(setup.captureCharFrame()).toContain("snackbar");
+    await act(async () => {
+      setup.mockInput.pressEnter();
+      await Bun.sleep(10);
+    });
+    expect(manager.getState().agents.map((a) => a.name)).toEqual(["snackbar"]);
+    expect(closed).toBe(1);
   });
 });
