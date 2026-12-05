@@ -126,3 +126,13 @@
 - Tests: `src/lib/keys.test.ts` (3) and 3 new App tests covering c/q/Ctrl+C, x closing the active tab, and keys being ignored while the modal is open. All 77 tests pass and typecheck passes. In a pty: `c` opens the modal and `q` restores the terminal.
 - Notes for the quit-confirmation task: `q` currently quits right away, even with agents running. Add the confirm step inside `App.quit` (or as a state in AppLayout) when `state.runningCount > 0`, and have the confirm dialog own the keyboard the same way the modal does (extend `globalKeyAction`'s `modalOpen` gate).
 - Caveat: in the pty smoke test, the process exited about 3.5s after `renderer.destroy()` had already restored the terminal. No agents were running. I didn't track down what keeps the event loop alive (possibly OpenTUI internals). Look into it if quitting feels sluggish.
+
+## 2026-12-05 — LogEntry.tsx
+
+- Added `src/components/LogEntry.tsx`:
+  - `styleLogEntry(entry)` is pure and returns `Segment[][]` (one array of `{ text, fg?, attributes? }` per line). It is derived from `formatLogEntry`, so joining the segments gives exactly the plain-text format.
+  - Styling follows the PRD color scheme (`LOG_COLORS`): a bold cyan "Claude:" prefix with white text; a yellow "tool" label, bold tool name and dim detail; thinking dim gray; tool results dim; tool errors and stderr red; the result summary bold green (red when `isError`); init dim cyan; info gray.
+  - `<LogEntry entry />` renders each line as a `<text>` with one `<span>` per segment.
+- `AgentPanel.tsx` now renders `<LogEntry>`. The old `LogLines`/`entryStyle` helpers are gone.
+- Added `src/components/LogEntry.test.tsx` (5 tests: round-trip with formatLogEntry, per-kind styles, and a render). All 82 tests pass and typecheck passes.
+- Notes: entries still use index keys. That's fine until the 5000-entry cap starts trimming from the front. Next medium-priority task: the empty state. App already shows one, so that task is probably only a check plus polish (centering).

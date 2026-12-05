@@ -303,7 +303,7 @@ Press c to spawn a new agent.
 
 ### Medium Priority
 
-- [ ] Build `LogEntry.tsx` — styled rendering for each message type (thinking, text, tool, result, error)
+- [x] Build `LogEntry.tsx` — styled rendering for each message type (thinking, text, tool, result, error)
 - [ ] Add empty state when no agents are running
 - [ ] Add agent status indicators (running/complete/error/stopped) in tabs
 - [ ] Handle terminal resize responsively via `useTerminalDimensions`
