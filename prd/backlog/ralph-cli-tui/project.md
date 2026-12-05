@@ -306,7 +306,7 @@ Press c to spawn a new agent.
 - [x] Build `LogEntry.tsx` — styled rendering for each message type (thinking, text, tool, result, error)
 - [x] Add empty state when no agents are running
 - [x] Add agent status indicators (running/complete/error/stopped) in tabs
-- [ ] Handle terminal resize responsively via `useTerminalDimensions`
+- [x] Handle terminal resize responsively via `useTerminalDimensions`
 - [ ] Add quit confirmation when agents are still running
 - [ ] Validate yolobox is installed when `--yolobox` is passed (pre-flight check)
 - [ ] Configure `package.json` bin field for global installation

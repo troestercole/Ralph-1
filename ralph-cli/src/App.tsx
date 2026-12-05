@@ -106,7 +106,7 @@ export function AppLayout({
       <box flexGrow={1} flexDirection="column" border borderStyle="single" borderColor="#555555">
         {active ? <AgentPanel key={active.id} runner={active.runner} /> : <EmptyState prdDir={prdDir} useYolobox={useYolobox} />}
       </box>
-      <StatusBar active={active} totalCostUsd={state.totalCostUsd} runningCount={state.runningCount} />
+      <StatusBar active={active} totalCostUsd={state.totalCostUsd} runningCount={state.runningCount} width={width} />
       {modalOpen && (
         <SpawnModal
           prdDir={prdDir}

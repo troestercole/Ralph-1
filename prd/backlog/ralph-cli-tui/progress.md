@@ -151,3 +151,10 @@
 - `tabLabel` is now `"<icon> <name>"` (for example "● snackbar"). With the icon first, `drawTextFit` truncation of long names can't cut it off. TabBar renders `<status-tab-select>`, and `tabOptions` still puts the status in `description`, which is where the renderer reads it from.
 - Tests: updated the label assertions in TabBar/App and added 2 TabBar tests. One uses `captureSpans` to check each status's icon color and the tab's name color, and one checks that the icon survives truncation at width 14. All 86 tests pass and typecheck passes.
 - Next medium-priority task: resize handling via `useTerminalDimensions`. TabBar and SpawnModal already use it, so what's left is mainly the StatusBar stacking or truncating on narrow widths.
+
+## 2026-12-05 — Terminal resize handling
+
+- TabBar and SpawnModal already re-layout from `useTerminalDimensions`. The StatusBar was the remaining fixed-width piece, so App now passes `width` into it too.
+- `src/components/StatusBar.tsx`: new pure helpers `statusInfoText(active, cost, running)` (the plain left-hand text) and `statusBarLayout(infoText, width?)`. If info + gap + `KEY_HINTS` + padding fits, the bar stays one row. Otherwise it stacks to 2 rows (info, then hints), and below `KEY_HINTS.length + 2` columns it uses `SHORT_KEY_HINTS` ("c new x close [] tabs q quit"). No width means one row. Both text rows use `wrapMode="none"` and the bar has `flexShrink={0}` so the content area gives up the row, not the bar.
+- Tests: 2 helper tests and 2 render tests in StatusBar.test.tsx, plus an App test that calls `setup.resize()` 100→50→100 columns and checks the bar stacks and unstacks live. All 91 tests pass and typecheck passes.
+- Notes: the info row itself still clips on very narrow terminals rather than truncating the PRD name; the "Truncate long tab names for narrow terminals" task can add name truncation there too. Next medium-priority task: quit confirmation when agents are running.

@@ -116,6 +116,46 @@ describe("AppLayout", () => {
   });
 });
 
+describe("terminal resize", () => {
+  test("status bar stacks when the terminal shrinks and unstacks when it grows", async () => {
+    const manager = mkManager();
+    manager.spawnAgent(mkPrd("snackbar-webshop"));
+    await Bun.sleep(0);
+    const setup = await testRender(
+      <AppLayout manager={manager} state={manager.getState()} prdDir="prd/backlog" useYolobox={false} />,
+      { width: 100, height: 12 },
+    );
+    cleanup = async () => {
+      act(() => setup.renderer.destroy());
+      await manager.stopAll();
+    };
+    const lastRows = (n: number) => setup.captureCharFrame().trimEnd().split("\n").slice(-n);
+    await setup.renderOnce();
+    let [row] = lastRows(1);
+    expect(row).toContain("snackbar-webshop — Iter 1/30");
+    expect(row).toContain("c new | x close");
+
+    await act(async () => {
+      setup.resize(50, 12);
+      await Bun.sleep(10);
+    });
+    await setup.renderOnce();
+    const [info, hints] = lastRows(2);
+    expect(info).toContain("snackbar-webshop — Iter 1/30");
+    expect(info).not.toContain("c new");
+    expect(hints).toContain("c new | x close | [/] tabs | q quit");
+
+    await act(async () => {
+      setup.resize(100, 12);
+      await Bun.sleep(10);
+    });
+    await setup.renderOnce();
+    [row] = lastRows(1);
+    expect(row).toContain("snackbar-webshop — Iter 1/30");
+    expect(row).toContain("c new | x close");
+  });
+});
+
 describe("global keyboard shortcuts", () => {
   async function renderWithKeys(manager: AgentManager, modalOpen = false) {
     const calls = { open: 0, quit: 0 };
