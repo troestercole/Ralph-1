@@ -1,0 +1,84 @@
+import { TextAttributes, type TabSelectOption, type TabSelectRenderable } from "@opentui/core";
+import { useEffect, useMemo, useRef } from "react";
+import type { AgentSummary } from "../lib/agentManager.ts";
+import { STATUS_ICON } from "../lib/status.ts";
+
+export const MIN_TAB_WIDTH = 10;
+export const MAX_TAB_WIDTH = 32;
+
+/** Tab label: PRD name plus its status icon, e.g. "snackbar ●". */
+export function tabLabel(agent: Pick<AgentSummary, "name" | "status">): string {
+  return `${agent.name} ${STATUS_ICON[agent.status]}`;
+}
+
+/**
+ * Width per tab: fits the longest label (plus 1 col padding each side), clamped to
+ * [MIN_TAB_WIDTH, MAX_TAB_WIDTH]. When `width` is given, shrink so all tabs fit if possible;
+ * otherwise <tab-select> scrolls and shows ‹ › arrows. Labels that don't fit get an ellipsis.
+ */
+export function computeTabWidth(labels: string[], width?: number): number {
+  const longest = labels.reduce((m, l) => Math.max(m, l.length), 0);
+  let w = Math.min(MAX_TAB_WIDTH, Math.max(MIN_TAB_WIDTH, longest + 2));
+  if (width && labels.length > 0) w = Math.max(MIN_TAB_WIDTH, Math.min(w, Math.floor(width / labels.length)));
+  return w;
+}
+
+export function tabOptions(agents: AgentSummary[]): TabSelectOption[] {
+  return agents.map((a) => ({ name: tabLabel(a), description: a.status, value: a.id }));
+}
+
+export interface TabBarProps {
+  agents: AgentSummary[];
+  activeIndex: number;
+  /** Called when the user moves to another tab (←/→ or [/] while the bar is focused). */
+  onChange: (index: number) => void;
+  /** Whether the bar owns keyboard focus (false while the spawn modal is open). */
+  focused?: boolean;
+  /** Available width in columns, used to size tabs. */
+  width?: number;
+}
+
+/** Horizontal tab bar on top of the screen, backed by OpenTUI's <tab-select>. */
+export function TabBar({ agents, activeIndex, onChange, focused = true, width }: TabBarProps) {
+  const ref = useRef<TabSelectRenderable>(null);
+  const options = useMemo(() => tabOptions(agents), [agents]);
+  const tabWidth = computeTabWidth(
+    options.map((o) => o.name),
+    width,
+  );
+
+  // Keep the renderable's selection in sync with the manager (spawn/close/programmatic switches).
+  useEffect(() => {
+    const tabs = ref.current;
+    if (tabs && activeIndex >= 0 && tabs.getSelectedIndex() !== activeIndex) tabs.setSelectedIndex(activeIndex);
+  }, [activeIndex, options]);
+
+  if (agents.length === 0) {
+    return (
+      <box height={2} paddingLeft={1}>
+        <text attributes={TextAttributes.DIM}>Ralph — no agents</text>
+      </box>
+    );
+  }
+
+  return (
+    <tab-select
+      ref={ref}
+      options={options}
+      tabWidth={tabWidth}
+      showDescription={false}
+      showUnderline
+      showScrollArrows
+      focused={focused}
+      textColor="#888888"
+      focusedTextColor="#888888"
+      backgroundColor="#000000"
+      focusedBackgroundColor="#000000"
+      selectedBackgroundColor="#334455"
+      selectedTextColor="#FFFFFF"
+      onChange={(index) => {
+        if (index !== activeIndex) onChange(index);
+      }}
+    />
+  );
+}

@@ -298,7 +298,7 @@ Press c to spawn a new agent.
 - [x] Build `AgentPanel.tsx` — scrollbox with parsed log entries
 - [x] Build `SpawnModal.tsx` — modal overlay with PRD select list
 - [x] Build `StatusBar.tsx` — iteration progress, cost, keyboard hints
-- [ ] Build `TabBar.tsx` — tab-select with agent status indicators
+- [x] Build `TabBar.tsx` — tab-select with agent status indicators
 - [ ] Wire up global keyboard shortcuts (c, x, q, [, ], Escape)
 
 ### Medium Priority

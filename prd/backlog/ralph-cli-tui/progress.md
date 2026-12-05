@@ -105,3 +105,14 @@
 - Pure helpers `formatCost`, `formatProgress`, and `KEY_HINTS` are exported from it. `formatCost` moved out of App.tsx, and App.tsx re-exports it. The placeholder `StatusBarRegion` in App.tsx is gone.
 - Added `src/components/StatusBar.test.tsx` (5 tests). All 63 tests pass and typecheck passes.
 - Notes: the bar is a single row for now. Stacking it on narrow terminals belongs to the resize and narrow-terminal tasks, which should pass a width from `useTerminalDimensions` into it. `runningCount` is already shown, and the quit-confirmation task can reuse it.
+
+## 2026-12-05 — TabBar.tsx
+
+- Added `src/components/TabBar.tsx`. `TabBar({ agents, activeIndex, onChange, focused?, width? })` wraps OpenTUI's `<tab-select>` and is 2 rows tall: the labels plus an underline under the selected tab. Each label is `name <status icon>` from `STATUS_ICON`, so you get "snackbar ●", "cart-upsell ✓", "broken ✗" or "x ■". Inactive tabs are gray, and the selected tab is white on `#334455`. With no agents it shows a dim "Ralph — no agents".
+  - `<tab-select>` only draws plain strings, so the icon can't get its own color inside a tab. The per-status colors only show up in the StatusBar and AgentPanel header.
+  - The selection is kept in sync with `activeIndex` through a ref and `setSelectedIndex` in an effect, which covers spawn and close focus changes. `onChange` only fires for user moves, where index !== activeIndex.
+  - Navigation comes from the built-in `<tab-select>` bindings: ←/→ and `[`/`]` while it's focused. App passes `focused={!modalOpen}`, so the spawn modal's select gets the keyboard while it's open.
+  - Pure helpers: `tabLabel`, `tabOptions` (value = agent id), and `computeTabWidth(labels, width?)`, which fits the longest label + 2 clamped to [10, 32] and shrinks so all tabs fit in `width` when it can. Overflowing tabs scroll with ‹ › arrows, and `drawTextFit` truncates long names.
+- `App.tsx`: the placeholder `TabBarRegion` is gone. App renders `<TabBar … onChange={manager.setActiveIndex} width={useTerminalDimensions().width} />`.
+- Added `src/components/TabBar.test.tsx` (8 tests: helpers, empty state, icons, `]`/`[`/arrow navigation, prop-driven selection, unfocused ignores keys) and updated the App test's tab assertions. All 71 tests pass and typecheck passes.
+- Notes for the keyboard-shortcuts task: `[`/`]`/←/→ already work through the focused tab-select, so a global `useKeyboard` handler shouldn't also handle them, or each press would move two tabs. If something else needs focus later, such as scrolling the scrollbox, move tab switching into the global handler (`manager.prevTab()`/`nextTab()`) and give tab-select `focused={false}`. `<tab-select>` doesn't wrap by default (`wrapSelection` is false). The manager's `nextTab()` does wrap.

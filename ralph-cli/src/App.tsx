@@ -2,10 +2,12 @@ import { TextAttributes } from "@opentui/core";
 import { useMemo, useState } from "react";
 import { AgentPanel } from "./components/AgentPanel.tsx";
 import { SpawnModal } from "./components/SpawnModal.tsx";
+import { TabBar } from "./components/TabBar.tsx";
 import { StatusBar, formatCost } from "./components/StatusBar.tsx";
 import { useAgentManager } from "./hooks/useAgentManager.ts";
 import type { AgentManager, ManagerOptions, ManagerState } from "./lib/agentManager.ts";
 import { STATUS_COLOR, STATUS_ICON } from "./lib/status.ts";
+import { useTerminalDimensions } from "@opentui/react";
 
 export { STATUS_COLOR, STATUS_ICON, formatCost };
 
@@ -47,9 +49,9 @@ export interface AppLayoutProps {
 
 /**
  * Three-row layout: tab bar (top), content area (active agent or empty state), status bar (bottom).
- * The tab bar region is a placeholder that TabBar replaces.
  */
 export function AppLayout({ manager, state, prdDir, useYolobox, modalOpen = false, onCloseModal }: AppLayoutProps) {
+  const { width } = useTerminalDimensions();
   const active = state.activeIndex >= 0 ? state.agents[state.activeIndex] : undefined;
   const runningDirs = useMemo(
     () => new Set(state.agents.filter((a) => a.status === "running").map((a) => a.runner.getState().prd.dir)),
@@ -57,7 +59,13 @@ export function AppLayout({ manager, state, prdDir, useYolobox, modalOpen = fals
   );
   return (
     <box flexDirection="column" flexGrow={1}>
-      <TabBarRegion state={state} />
+      <TabBar
+        agents={state.agents}
+        activeIndex={state.activeIndex}
+        onChange={(i) => manager.setActiveIndex(i)}
+        focused={!modalOpen}
+        width={width}
+      />
       <box flexGrow={1} flexDirection="column" border borderStyle="single" borderColor="#555555">
         {active ? <AgentPanel key={active.id} runner={active.runner} /> : <EmptyState prdDir={prdDir} useYolobox={useYolobox} />}
       </box>
@@ -73,31 +81,6 @@ export function AppLayout({ manager, state, prdDir, useYolobox, modalOpen = fals
           }}
         />
       )}
-    </box>
-  );
-}
-
-function TabBarRegion({ state }: { state: ManagerState }) {
-  if (state.agents.length === 0) {
-    return (
-      <box height={1} paddingLeft={1}>
-        <text attributes={TextAttributes.DIM}>Ralph — no agents</text>
-      </box>
-    );
-  }
-  return (
-    <box height={1} flexDirection="row" paddingLeft={1}>
-      {state.agents.map((a, i) => (
-        <text
-          key={a.id}
-          fg={i === state.activeIndex ? undefined : "#888888"}
-          attributes={i === state.activeIndex ? TextAttributes.BOLD : TextAttributes.NONE}
-        >
-          {`[${a.name} `}
-          <span fg={STATUS_COLOR[a.status]}>{STATUS_ICON[a.status]}</span>
-          {"] "}
-        </text>
-      ))}
     </box>
   );
 }
