@@ -167,3 +167,10 @@
 - Tests: `src/components/QuitConfirm.test.tsx` (4) and 5 full-`App` tests in App.test.tsx. They spawn a hanging agent through the real modal and cover: q with no agents quits right away, q asks and n cancels (the agent keeps running and c is blocked), Escape cancels and y stops the agent and destroys the renderer, a double Ctrl+C, and Ctrl+C swapping the spawn modal for the dialog. All 100 tests pass and typecheck passes.
 - Gotcha: `testRender` passes its options through to `createTestRenderer`, whose `exitOnCtrlC` defaults to true. Ctrl+C tests against the full App need `exitOnCtrlC: false`, or the renderer destroys itself before the app sees the key.
 - If every agent finishes while the dialog is open, it stays up and shows "0 agents are still running." That's harmless, but it could auto-close. Next medium-priority task: the yolobox pre-flight check in `index.tsx`.
+
+## 2026-12-05 — yolobox pre-flight check
+
+- Added `src/lib/preflight.ts`: `preflight(options, which = Bun.which)` is pure apart from the injectable lookup. It returns an error message when `--yolobox` is set and `yolobox` isn't on PATH, and `null` otherwise. Without `--yolobox` it doesn't look anything up.
+- `src/index.tsx` runs it after arg parsing and `--help`, before `createCliRenderer`. On failure it prints `ralph: <message>` to stderr and sets `process.exitCode = 1`, so the TUI never starts and there's no `process.exit()`.
+- Added `src/lib/preflight.test.ts` (4 tests). All 104 tests pass and typecheck passes. Verified by hand: `PATH=/usr/bin:/bin bun run src/index.tsx --yolobox` prints the error and exits 1.
+- Notes: `claude` itself isn't checked up front. A missing `claude` still surfaces per agent as a `spawnError` (the tab goes to error). It could be added here later if wanted. Next medium-priority task: the `package.json` bin field.
