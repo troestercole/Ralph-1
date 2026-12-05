@@ -35,3 +35,13 @@
   - `toolDetail`, `formatResultSummary` (prints "Done: N turns, X.Xs, $Y.YYYY"), `hasCompleteSignal(msg)`, and `COMPLETE_SIGNAL`.
 - Added `src/lib/parser.test.ts` (9 tests). All 24 tests pass and typecheck passes.
 - Notes for useAgent: ralph.js detects COMPLETE only from the final `result` message's text. `hasCompleteSignal` also matches assistant text blocks. To avoid false positives (for example, Claude quoting the instructions), it's probably safest to check only `type === "result"` messages. Cost for the status bar comes from `result.costUsd`, summed per iteration.
+
+## 2026-12-05 — Child process spawner
+
+- Added `src/lib/process.ts`:
+  - `buildCommand(prompt, { yolobox })` is pure and returns `{ cmd, args }` for the claude and yolobox modes, matching the PRD exactly.
+  - `spawnAgentProcess(prompt, { yolobox, cwd, onMessage, onStderr, env })` wraps `runProcess(command, opts)`. It spawns with `stdio: ['ignore','pipe','pipe']` and an env that inherits `process.env` minus `CLAUDECODE` (`childEnv`). It streams stdout through `StreamJsonParser` into `onMessage` and decodes stderr into `onStderr`.
+  - It returns `{ pid, done, kill(timeoutMs = 3000) }`. `done` never rejects. It resolves `{ code, signal, result, killed, spawnError? }` after `close`, so all of stdout has been parsed, and `result` is the last `result` message. A missing binary (ENOENT) resolves with `spawnError` and does not throw. `kill` sends SIGTERM, escalates to SIGKILL after the timeout, and resolves once the process has exited.
+- Added `src/lib/process.test.ts` (8 tests, using `bun -e` scripts as fake agents): message parsing, UTF-8 handling, CLAUDECODE removal, exit codes, a missing binary, SIGTERM, and SIGKILL escalation. All 34 tests pass and typecheck passes.
+- Notes for useAgent: a failed iteration is `spawnError || (code !== 0 && !result)`, which is the same rule ralph.js uses. Pass `onStderr` text through as `error` log entries. Use `messageToEntries` in `onMessage` and check `hasCompleteSignal(exit.result)` plus `countOpenTasks` after `done`. Call `handle.kill()` on tab close and on quit.
+- Caveat: `StreamJsonParser` uses a module-level `TextDecoder` for Uint8Array chunks. Concurrent agents would share its streaming state. `process.ts` avoids this by decoding per process and pushing strings, but the decoder in parser.ts should still be made per-instance.
