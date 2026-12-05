@@ -29,3 +29,21 @@ export type LogEntry =
   /** Free-form line, e.g. stderr output or iteration markers. */
   | { kind: "info"; text: string }
   | { kind: "error"; text: string };
+
+/** Lifecycle of an agent tab. */
+export type AgentStatus = "running" | "complete" | "error" | "stopped";
+
+/** Immutable snapshot of one agent, as rendered by the UI. */
+export interface AgentState {
+  id: string;
+  prd: Prd;
+  status: AgentStatus;
+  /** Current (or last) iteration, 1-based. 0 before the first iteration starts. */
+  iteration: number;
+  maxIterations: number;
+  /** Sum of `total_cost_usd` over all finished iterations. */
+  costUsd: number;
+  logs: LogEntry[];
+  /** Why the agent ended up in `error`/`stopped`, if applicable. */
+  reason?: string;
+}

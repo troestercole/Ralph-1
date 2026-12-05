@@ -45,3 +45,17 @@
 - Added `src/lib/process.test.ts` (8 tests, using `bun -e` scripts as fake agents): message parsing, UTF-8 handling, CLAUDECODE removal, exit codes, a missing binary, SIGTERM, and SIGKILL escalation. All 34 tests pass and typecheck passes.
 - Notes for useAgent: a failed iteration is `spawnError || (code !== 0 && !result)`, which is the same rule ralph.js uses. Pass `onStderr` text through as `error` log entries. Use `messageToEntries` in `onMessage` and check `hasCompleteSignal(exit.result)` plus `countOpenTasks` after `done`. Call `handle.kill()` on tab close and on quit.
 - Caveat: `StreamJsonParser` uses a module-level `TextDecoder` for Uint8Array chunks. Concurrent agents would share its streaming state. `process.ts` avoids this by decoding per process and pushing strings, but the decoder in parser.ts should still be made per-instance.
+
+## 2026-12-05 — useAgent hook
+
+- Added `AgentStatus` and `AgentState` to `src/types.ts`. `AgentState` is an immutable snapshot with these fields: id, prd, status, iteration, maxIterations, costUsd, logs, and reason.
+- Added `src/lib/agent.ts` with `AgentRunner`, the iteration loop. It has no React dependency. Its constructor starts the loop, and `finished` resolves when the agent reaches a terminal state.
+  - Each iteration logs an `info` marker, spawns the process through `spawnAgentProcess`, and turns stdout into log entries with `messageToEntries`. Stderr is buffered into whole lines and logged as `error` entries. Cost adds up from `result.total_cost_usd`.
+  - The agent is marked `complete` only when `hasCompleteSignal(result)` is true and `countOpenTasks(prd) === 0`. If the signal arrives while tasks are still open, or project.md can't be read, it logs an info line and keeps going. The same reasoning as ralph.js applies.
+  - A failed iteration (`spawnError`, or a non-zero exit with no result) ends the agent as `error`, with `reason` set. Hitting max iterations ends it as `stopped`.
+  - `stop(timeoutMs?)` kills the current child with SIGTERM and then SIGKILL, ends the loop with status `stopped` and reason "Killed by user", and resolves once the agent has finished.
+  - Logs are capped at `MAX_LOG_ENTRIES` (5000). Older entries are dropped.
+  - Supports `subscribe`/`getState`, and `spawn`/`countOpenTasks` can be injected for tests.
+- Added `src/hooks/useAgent.ts`: `useAgent(runner)` wraps `useSyncExternalStore`. Added the `@types/react` dev dependency so typecheck passes.
+- Added `src/lib/agent.test.ts` (6 tests, using a fake spawner). All 40 tests pass and typecheck passes.
+- Notes for useAgentManager: keep `AgentRunner` instances in state, so a hook isn't called per agent inside a loop. Each tab component calls `useAgent(runner)`. On close or quit, `await runner.stop()`. Total cost is the sum of `runner.getState().costUsd`, and the manager needs to subscribe to every runner to keep it current.

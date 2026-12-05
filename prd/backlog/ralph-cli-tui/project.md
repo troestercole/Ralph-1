@@ -292,7 +292,7 @@ Press c to spawn a new agent.
 - [x] Implement prompt builder (`lib/prompt.ts`) — port `buildPrompt` from ralph.js
 - [x] Implement stream-json parser (`lib/parser.ts`) — port message parsing from ralph.js
 - [x] Implement child process spawner (`lib/process.ts`) — claude and yolobox modes
-- [ ] Build `useAgent` hook — single agent lifecycle management (stop as Complete only when `hasCompleteSignal(resultMsg)` is true AND `countOpenTasks(prd) === 0`; otherwise keep iterating)
+- [x] Build `useAgent` hook — single agent lifecycle management (stop as Complete only when `hasCompleteSignal(resultMsg)` is true AND `countOpenTasks(prd) === 0`; otherwise keep iterating)
 - [ ] Build `useAgentManager` hook — multi-agent state with active tab tracking
 - [ ] Build `App.tsx` root layout — tab bar, content area, status bar
 - [ ] Build `AgentPanel.tsx` — scrollbox with parsed log entries
