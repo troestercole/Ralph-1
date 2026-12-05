@@ -104,14 +104,19 @@ describe("helpers", () => {
     expect(toolDetail("Custom", { a: "x".repeat(200) })).toHaveLength(120);
   });
 
-  test("hasCompleteSignal checks result and assistant text", () => {
-    expect(hasCompleteSignal({ type: "result", result: "done <promise>COMPLETE</promise>" })).toBe(true);
+  test("hasCompleteSignal only accepts the signal on its own line in a result", () => {
+    expect(hasCompleteSignal({ type: "result", result: "All done.\n\n<promise>COMPLETE</promise>\n" })).toBe(true);
+    expect(hasCompleteSignal({ type: "result", result: "  <promise>COMPLETE</promise>  " })).toBe(true);
+    // Quoting the signal mid-sentence (the iteration-5 false positive) doesn't count.
+    expect(
+      hasCompleteSignal({ type: "result", result: "Includes a check for the `<promise>COMPLETE</promise>` signal" }),
+    ).toBe(false);
     expect(
       hasCompleteSignal({
         type: "assistant",
         message: { content: [{ type: "text", text: "<promise>COMPLETE</promise>" }] },
       }),
-    ).toBe(true);
+    ).toBe(false);
     expect(hasCompleteSignal({ type: "result", result: "not yet" })).toBe(false);
   });
 });

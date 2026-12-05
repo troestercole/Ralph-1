@@ -114,8 +114,22 @@ function buildPrompt(project) {
     '# Guidelines',
     '',
     '- Only work on a single task.',
-    '- If the Project is complete, output <promise>COMPLETE</promise>.',
+    '- If every task in the Project is checked off, output <promise>COMPLETE</promise> on a line by itself. Never write that tag anywhere else, not even when quoting it.',
   ].join('\n');
+}
+
+// The signal only counts on a line of its own, so an agent that quotes it
+// (e.g. "added a check for the <promise>COMPLETE</promise> signal") doesn't end the run.
+function hasCompleteSignal(text) {
+  return text
+    .split('\n')
+    .some((line) => line.trim() === '<promise>COMPLETE</promise>');
+}
+
+// project.md is the source of truth: count tasks still marked "- [ ]".
+function countOpenTasks(project) {
+  const md = readFileSync(project.projectFile, 'utf-8');
+  return (md.match(/^\s*[-*] \[ \]/gm) || []).length;
 }
 
 function runIteration(iteration, prompt) {
@@ -334,9 +348,17 @@ async function main() {
       const result = await runIteration(i, prompt);
       const text = result?.result || '';
 
-      if (text.includes('<promise>COMPLETE</promise>')) {
-        console.log(green(`\nAll tasks complete after ${i} iteration(s).\n`));
-        process.exit(0);
+      if (hasCompleteSignal(text)) {
+        const remaining = countOpenTasks(project);
+        if (remaining === 0) {
+          console.log(green(`\nAll tasks complete after ${i} iteration(s).\n`));
+          process.exit(0);
+        }
+        console.log(
+          yellow(
+            `\n  Agent signalled COMPLETE but ${remaining} task(s) are still unchecked; continuing.\n`,
+          ),
+        );
       }
     } catch (err) {
       console.error(red(`\nError in iteration ${i}: ${err.message}\n`));

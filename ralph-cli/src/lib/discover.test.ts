@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { discoverPrds } from "./discover";
+import { countOpenTasks, countOpenTasksIn, discoverPrds } from "./discover";
 
 let root: string;
 
@@ -47,5 +47,17 @@ describe("discoverPrds", () => {
 
   test("returns [] when the path is a file", () => {
     expect(discoverPrds("prd/backlog/stray.md", root)).toEqual([]);
+  });
+});
+
+describe("countOpenTasks", () => {
+  test("counts only unchecked checkboxes", () => {
+    const md = ["# Tasks", "- [x] done", "- [ ] one", "  - [ ] nested", "* [ ] star", "- [X] also done", "text - [ ] inline"].join("\n");
+    expect(countOpenTasksIn(md)).toBe(3);
+    expect(countOpenTasksIn("- [x] all done")).toBe(0);
+  });
+
+  test("returns -1 when project.md can't be read", () => {
+    expect(countOpenTasks({ projectFile: join(tmpdir(), "ralph-missing", "project.md") })).toBe(-1);
   });
 });

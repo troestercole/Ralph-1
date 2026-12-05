@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Prd } from "../types";
 
@@ -36,5 +36,22 @@ function isDir(path: string): boolean {
     return statSync(path).isDirectory();
   } catch {
     return false;
+  }
+}
+
+/** Count unchecked tasks (`- [ ]` / `* [ ]`) in project.md markdown. */
+export function countOpenTasksIn(markdown: string): number {
+  return markdown.match(/^\s*[-*] \[ \]/gm)?.length ?? 0;
+}
+
+/**
+ * Count unchecked tasks in a PRD's project.md. Used to confirm a COMPLETE signal before
+ * stopping an agent. If the file can't be read, returns -1 so callers don't treat it as done.
+ */
+export function countOpenTasks(prd: Pick<Prd, "projectFile">): number {
+  try {
+    return countOpenTasksIn(readFileSync(prd.projectFile, "utf-8"));
+  } catch {
+    return -1;
   }
 }

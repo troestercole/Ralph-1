@@ -20,7 +20,7 @@ export function buildPrompt(prd: Prd, cwd: string = process.cwd()): string {
     "# Guidelines",
     "",
     "- Only work on a single task.",
-    "- If the Project is complete, output <promise>COMPLETE</promise>.",
+    "- If every task in the Project is checked off, output <promise>COMPLETE</promise> on a line by itself. Never write that tag anywhere else, not even when quoting it.",
   ].join("\n");
 }
 

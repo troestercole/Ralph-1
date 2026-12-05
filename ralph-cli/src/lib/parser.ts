@@ -85,15 +85,15 @@ export function messageToEntries(msg: StreamMessage): LogEntry[] {
   }
 }
 
-/** True if the message's text carries the `<promise>COMPLETE</promise>` signal. */
+/**
+ * True if a final `result` message carries `<promise>COMPLETE</promise>` on a line by itself.
+ * Assistant messages and inline mentions (e.g. "added a check for the <promise>COMPLETE</promise>
+ * signal") don't count, so an agent quoting its instructions can't end the run. Callers should
+ * still confirm with `countOpenTasks` before stopping: project.md is the source of truth.
+ */
 export function hasCompleteSignal(msg: StreamMessage): boolean {
-  if (msg.type === "result") return typeof msg.result === "string" && msg.result.includes(COMPLETE_SIGNAL);
-  if (msg.type === "assistant") {
-    return contentBlocks(msg).some(
-      (b) => b?.type === "text" && typeof b.text === "string" && b.text.includes(COMPLETE_SIGNAL),
-    );
-  }
-  return false;
+  if (msg.type !== "result" || typeof msg.result !== "string") return false;
+  return msg.result.split("\n").some((line) => line.trim() === COMPLETE_SIGNAL);
 }
 
 function assistantEntries(msg: StreamMessage): LogEntry[] {
