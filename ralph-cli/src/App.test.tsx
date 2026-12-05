@@ -115,3 +115,69 @@ describe("AppLayout", () => {
     expect(closed).toBe(1);
   });
 });
+
+describe("global keyboard shortcuts", () => {
+  async function renderWithKeys(manager: AgentManager, modalOpen = false) {
+    const calls = { open: 0, quit: 0 };
+    const setup = await testRender(
+      <AppLayout
+        manager={manager}
+        state={manager.getState()}
+        prdDir="/nonexistent"
+        useYolobox={false}
+        modalOpen={modalOpen}
+        onOpenModal={() => calls.open++}
+        onCloseModal={() => {}}
+        onQuit={() => calls.quit++}
+      />,
+      { width: 80, height: 16 },
+    );
+    cleanup = async () => {
+      act(() => setup.renderer.destroy());
+      await manager.stopAll();
+    };
+    await setup.renderOnce();
+    const press = async (key: string, mods?: { ctrl?: boolean }) =>
+      act(async () => {
+        setup.mockInput.pressKey(key, mods);
+        await Bun.sleep(10);
+      });
+    return { calls, press };
+  }
+
+  test("c opens the modal, q and Ctrl+C quit", async () => {
+    const { calls, press } = await renderWithKeys(mkManager());
+    await press("c");
+    expect(calls.open).toBe(1);
+    await press("q");
+    expect(calls.quit).toBe(1);
+    await press("c", { ctrl: true });
+    expect(calls.quit).toBe(2);
+    expect(calls.open).toBe(1);
+  });
+
+  test("x closes the active tab", async () => {
+    const manager = mkManager();
+    manager.spawnAgent(mkPrd("a"));
+    manager.spawnAgent(mkPrd("b"));
+    await Bun.sleep(0);
+    const { press } = await renderWithKeys(manager);
+    await press("x");
+    expect(manager.getState().agents.map((a) => a.name)).toEqual(["a"]);
+    expect(manager.getState().activeIndex).toBe(0);
+  });
+
+  test("c/x/q are ignored while the modal is open; Ctrl+C still quits", async () => {
+    const manager = mkManager();
+    manager.spawnAgent(mkPrd("a"));
+    await Bun.sleep(0);
+    const { calls, press } = await renderWithKeys(manager, true);
+    await press("c");
+    await press("x");
+    await press("q");
+    expect(calls).toEqual({ open: 0, quit: 0 });
+    expect(manager.getState().agents).toHaveLength(1);
+    await press("c", { ctrl: true });
+    expect(calls.quit).toBe(1);
+  });
+});

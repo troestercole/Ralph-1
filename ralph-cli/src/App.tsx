@@ -1,5 +1,5 @@
 import { TextAttributes } from "@opentui/core";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { AgentPanel } from "./components/AgentPanel.tsx";
 import { SpawnModal } from "./components/SpawnModal.tsx";
 import { TabBar } from "./components/TabBar.tsx";
@@ -7,7 +7,8 @@ import { StatusBar, formatCost } from "./components/StatusBar.tsx";
 import { useAgentManager } from "./hooks/useAgentManager.ts";
 import type { AgentManager, ManagerOptions, ManagerState } from "./lib/agentManager.ts";
 import { STATUS_COLOR, STATUS_ICON } from "./lib/status.ts";
-import { useTerminalDimensions } from "@opentui/react";
+import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
+import { globalKeyAction } from "./lib/keys.ts";
 
 export { STATUS_COLOR, STATUS_ICON, formatCost };
 
@@ -23,6 +24,15 @@ export interface AppProps {
 export function App({ iterations, useYolobox, prdDir, createRunner }: AppProps) {
   const { manager, state } = useAgentManager({ maxIterations: iterations, yolobox: useYolobox, createRunner });
   const [modalOpen, setModalOpen] = useState(false);
+  const renderer = useRenderer();
+  const quitting = useRef(false);
+  // Kill every agent, then tear down the terminal. Never process.exit().
+  const quit = useCallback(async () => {
+    if (quitting.current) return;
+    quitting.current = true;
+    await manager.stopAll();
+    renderer.destroy();
+  }, [manager, renderer]);
   return (
     <AppLayout
       manager={manager}
@@ -32,6 +42,7 @@ export function App({ iterations, useYolobox, prdDir, createRunner }: AppProps) 
       modalOpen={modalOpen}
       onOpenModal={() => setModalOpen(true)}
       onCloseModal={() => setModalOpen(false)}
+      onQuit={quit}
     />
   );
 }
@@ -45,13 +56,39 @@ export interface AppLayoutProps {
   modalOpen?: boolean;
   onOpenModal?: () => void;
   onCloseModal?: () => void;
+  /** Called on `q` / Ctrl+C. App stops all agents and destroys the renderer. */
+  onQuit?: () => void;
 }
 
 /**
  * Three-row layout: tab bar (top), content area (active agent or empty state), status bar (bottom).
  */
-export function AppLayout({ manager, state, prdDir, useYolobox, modalOpen = false, onCloseModal }: AppLayoutProps) {
+export function AppLayout({
+  manager,
+  state,
+  prdDir,
+  useYolobox,
+  modalOpen = false,
+  onOpenModal,
+  onCloseModal,
+  onQuit,
+}: AppLayoutProps) {
   const { width } = useTerminalDimensions();
+  // Global shortcuts: c (spawn modal), x (close tab), q / Ctrl+C (quit).
+  // [ ] ← → are handled by the focused <tab-select>; Escape by the modal.
+  useKeyboard((key) => {
+    switch (globalKeyAction(key, modalOpen)) {
+      case "open-modal":
+        onOpenModal?.();
+        break;
+      case "close-tab":
+        void manager.removeActive();
+        break;
+      case "quit":
+        onQuit?.();
+        break;
+    }
+  });
   const active = state.activeIndex >= 0 ? state.agents[state.activeIndex] : undefined;
   const runningDirs = useMemo(
     () => new Set(state.agents.filter((a) => a.status === "running").map((a) => a.runner.getState().prd.dir)),

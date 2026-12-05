@@ -299,7 +299,7 @@ Press c to spawn a new agent.
 - [x] Build `SpawnModal.tsx` — modal overlay with PRD select list
 - [x] Build `StatusBar.tsx` — iteration progress, cost, keyboard hints
 - [x] Build `TabBar.tsx` — tab-select with agent status indicators
-- [ ] Wire up global keyboard shortcuts (c, x, q, [, ], Escape)
+- [x] Wire up global keyboard shortcuts (c, x, q, [, ], Escape)
 
 ### Medium Priority
 
