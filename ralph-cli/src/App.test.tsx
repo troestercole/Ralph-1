@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { act } from "react";
 import { testRender } from "@opentui/react/test-utils";
-import { AppLayout } from "./App.tsx";
+import { App, AppLayout } from "./App.tsx";
 import { AgentRunner, type Spawner } from "./lib/agent.ts";
 import { AgentManager } from "./lib/agentManager.ts";
 import type { ProcessExit } from "./lib/process.ts";
@@ -219,5 +219,103 @@ describe("global keyboard shortcuts", () => {
     expect(manager.getState().agents).toHaveLength(1);
     await press("c", { ctrl: true });
     expect(calls.quit).toBe(1);
+  });
+});
+
+describe("quit confirmation", () => {
+  /** Full App with a temp PRD dir; optionally spawns one (hanging) agent through the modal. */
+  async function renderApp(spawnOne: boolean) {
+    const root = mkdtempSync(join(tmpdir(), "ralph-quit-"));
+    mkdirSync(join(root, "snackbar"));
+    writeFileSync(join(root, "snackbar", "project.md"), "# x\n");
+    const runners: AgentRunner[] = [];
+    const setup = await testRender(
+      <App
+        iterations={30}
+        useYolobox={false}
+        prdDir={root}
+        createRunner={(o) => {
+          const r = new AgentRunner({ ...o, spawn: hangingSpawn, countOpenTasks: () => 1 });
+          runners.push(r);
+          return r;
+        }}
+      />,
+      { width: 80, height: 16, exitOnCtrlC: false },
+    );
+    let destroyed = 0;
+    setup.renderer.on("destroy", () => destroyed++);
+    await setup.renderOnce();
+    const press = async (fn: () => void, ms = 10) => {
+      await act(async () => {
+        fn();
+        await Bun.sleep(ms);
+      });
+      await setup.renderOnce();
+    };
+    const key = (name: string, mods?: { ctrl?: boolean }) => press(() => setup.mockInput.pressKey(name, mods));
+    cleanup = async () => {
+      if (!destroyed) act(() => setup.renderer.destroy());
+      await Promise.all(runners.map((r) => r.stop()));
+      rmSync(root, { recursive: true, force: true });
+    };
+    if (spawnOne) {
+      await key("c");
+      await press(() => setup.mockInput.pressEnter());
+      expect(setup.captureCharFrame()).toContain("● snackbar");
+    }
+    return { setup, press, key, runners, frame: () => setup.captureCharFrame(), destroyed: () => destroyed };
+  }
+
+  test("q quits right away when no agents are running", async () => {
+    const app = await renderApp(false);
+    await app.key("q");
+    await Bun.sleep(20);
+    expect(app.destroyed()).toBe(1);
+  });
+
+  test("q with a running agent asks first; n cancels and keeps the agent", async () => {
+    const app = await renderApp(true);
+    await app.key("q");
+    expect(app.frame()).toContain("1 agent is still running.");
+    expect(app.destroyed()).toBe(0);
+    // The dialog owns the keyboard: c doesn't open the spawn modal.
+    await app.key("c");
+    expect(app.frame()).not.toContain("Spawn agent");
+    await app.key("n");
+    expect(app.frame()).not.toContain("Quit ralph?");
+    expect(app.destroyed()).toBe(0);
+    expect(app.runners[0]!.getState().status).toBe("running");
+  });
+
+  test("Escape cancels; y stops agents and destroys the renderer", async () => {
+    const app = await renderApp(true);
+    await app.key("q");
+    await app.press(() => app.setup.mockInput.pressEscape(), 120);
+    expect(app.frame()).not.toContain("Quit ralph?");
+    await app.key("q");
+    expect(app.frame()).toContain("Quit ralph?");
+    await app.key("y");
+    await Bun.sleep(20);
+    expect(app.runners[0]!.getState().status).toBe("stopped");
+    expect(app.destroyed()).toBe(1);
+  });
+
+  test("Ctrl+C asks first, a second Ctrl+C quits", async () => {
+    const app = await renderApp(true);
+    await app.key("c", { ctrl: true });
+    expect(app.frame()).toContain("Quit ralph?");
+    expect(app.destroyed()).toBe(0);
+    await app.key("c", { ctrl: true });
+    await Bun.sleep(20);
+    expect(app.destroyed()).toBe(1);
+  });
+
+  test("Ctrl+C with the spawn modal open swaps it for the quit dialog", async () => {
+    const app = await renderApp(true);
+    await app.key("c");
+    expect(app.frame()).toContain("Spawn agent");
+    await app.key("c", { ctrl: true });
+    expect(app.frame()).not.toContain("Spawn agent");
+    expect(app.frame()).toContain("Quit ralph?");
   });
 });

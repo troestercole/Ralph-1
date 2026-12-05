@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { AgentPanel } from "./components/AgentPanel.tsx";
 import { EmptyState } from "./components/EmptyState.tsx";
+import { QuitConfirm } from "./components/QuitConfirm.tsx";
 import { SpawnModal } from "./components/SpawnModal.tsx";
 import { TabBar } from "./components/TabBar.tsx";
 import { StatusBar, formatCost } from "./components/StatusBar.tsx";
@@ -24,6 +25,7 @@ export interface AppProps {
 export function App({ iterations, useYolobox, prdDir, createRunner }: AppProps) {
   const { manager, state } = useAgentManager({ maxIterations: iterations, yolobox: useYolobox, createRunner });
   const [modalOpen, setModalOpen] = useState(false);
+  const [confirmQuitOpen, setConfirmQuitOpen] = useState(false);
   const renderer = useRenderer();
   const quitting = useRef(false);
   // Kill every agent, then tear down the terminal. Never process.exit().
@@ -33,6 +35,15 @@ export function App({ iterations, useYolobox, prdDir, createRunner }: AppProps) 
     await manager.stopAll();
     renderer.destroy();
   }, [manager, renderer]);
+  // q / Ctrl+C: ask first when agents are still running. A second Ctrl+C while the dialog is open quits.
+  const requestQuit = useCallback(() => {
+    if (confirmQuitOpen || manager.getState().runningCount === 0) {
+      void quit();
+      return;
+    }
+    setModalOpen(false);
+    setConfirmQuitOpen(true);
+  }, [confirmQuitOpen, manager, quit]);
   return (
     <AppLayout
       manager={manager}
@@ -42,7 +53,10 @@ export function App({ iterations, useYolobox, prdDir, createRunner }: AppProps) 
       modalOpen={modalOpen}
       onOpenModal={() => setModalOpen(true)}
       onCloseModal={() => setModalOpen(false)}
-      onQuit={quit}
+      onQuit={requestQuit}
+      confirmQuitOpen={confirmQuitOpen}
+      onConfirmQuit={() => void quit()}
+      onCancelQuit={() => setConfirmQuitOpen(false)}
     />
   );
 }
@@ -58,6 +72,10 @@ export interface AppLayoutProps {
   onCloseModal?: () => void;
   /** Called on `q` / Ctrl+C. App stops all agents and destroys the renderer. */
   onQuit?: () => void;
+  /** Quit confirmation dialog (shown by App when quitting with running agents). */
+  confirmQuitOpen?: boolean;
+  onConfirmQuit?: () => void;
+  onCancelQuit?: () => void;
 }
 
 /**
@@ -72,12 +90,17 @@ export function AppLayout({
   onOpenModal,
   onCloseModal,
   onQuit,
+  confirmQuitOpen = false,
+  onConfirmQuit,
+  onCancelQuit,
 }: AppLayoutProps) {
+  // Either overlay owns the keyboard while open.
+  const overlayOpen = modalOpen || confirmQuitOpen;
   const { width } = useTerminalDimensions();
   // Global shortcuts: c (spawn modal), x (close tab), q / Ctrl+C (quit).
-  // [ ] ← → are handled by the focused <tab-select>; Escape by the modal.
+  // [ ] ← → are handled by the focused <tab-select>; Escape by the modal / quit dialog.
   useKeyboard((key) => {
-    switch (globalKeyAction(key, modalOpen)) {
+    switch (globalKeyAction(key, overlayOpen)) {
       case "open-modal":
         onOpenModal?.();
         break;
@@ -100,14 +123,14 @@ export function AppLayout({
         agents={state.agents}
         activeIndex={state.activeIndex}
         onChange={(i) => manager.setActiveIndex(i)}
-        focused={!modalOpen}
+        focused={!overlayOpen}
         width={width}
       />
       <box flexGrow={1} flexDirection="column" border borderStyle="single" borderColor="#555555">
         {active ? <AgentPanel key={active.id} runner={active.runner} /> : <EmptyState prdDir={prdDir} useYolobox={useYolobox} />}
       </box>
       <StatusBar active={active} totalCostUsd={state.totalCostUsd} runningCount={state.runningCount} width={width} />
-      {modalOpen && (
+      {modalOpen && !confirmQuitOpen && (
         <SpawnModal
           prdDir={prdDir}
           runningDirs={runningDirs}
@@ -116,6 +139,13 @@ export function AppLayout({
             manager.spawnAgent(prd);
             onCloseModal?.();
           }}
+        />
+      )}
+      {confirmQuitOpen && (
+        <QuitConfirm
+          runningCount={state.runningCount}
+          onConfirm={() => onConfirmQuit?.()}
+          onCancel={() => onCancelQuit?.()}
         />
       )}
     </box>

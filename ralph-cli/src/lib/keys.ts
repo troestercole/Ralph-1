@@ -12,7 +12,7 @@ export type GlobalAction = "open-modal" | "close-tab" | "quit";
  * Map a key press to a global shortcut. Returns null when the key isn't a global shortcut.
  *
  * - Ctrl+C always quits (the renderer runs with `exitOnCtrlC: false`).
- * - While the spawn modal is open, nothing else is global: its select and Escape handler own the keyboard.
+ * - While an overlay (spawn modal or quit dialog) is open, nothing else is global: the overlay owns the keyboard.
  * - `[`/`]`/←/→ are not handled here: the focused `<tab-select>` already does tab switching,
  *   and handling them twice would move two tabs per press.
  */

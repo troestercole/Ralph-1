@@ -307,7 +307,7 @@ Press c to spawn a new agent.
 - [x] Add empty state when no agents are running
 - [x] Add agent status indicators (running/complete/error/stopped) in tabs
 - [x] Handle terminal resize responsively via `useTerminalDimensions`
-- [ ] Add quit confirmation when agents are still running
+- [x] Add quit confirmation when agents are still running
 - [ ] Validate yolobox is installed when `--yolobox` is passed (pre-flight check)
 - [ ] Configure `package.json` bin field for global installation
 - [ ] Create a build and install-cli script in `package.json`
