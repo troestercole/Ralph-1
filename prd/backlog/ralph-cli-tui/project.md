@@ -288,7 +288,7 @@ Press c to spawn a new agent.
 
 - [x] Scaffold Bun + OpenTUI React project with `create-tui`
 - [x] Implement CLI arg parsing (`--iterations`, `--yolobox`) in `src/index.tsx`
-- [ ] Implement PRD discovery (`lib/discover.ts`) — read `--prd-dir` (default `prd/backlog/`) for eligible projects
+- [x] Implement PRD discovery (`lib/discover.ts`) — read `--prd-dir` (default `prd/backlog/`) for eligible projects
 - [ ] Implement prompt builder (`lib/prompt.ts`) — port `buildPrompt` from ralph.js
 - [ ] Implement stream-json parser (`lib/parser.ts`) — port message parsing from ralph.js
 - [ ] Implement child process spawner (`lib/process.ts`) — claude and yolobox modes
