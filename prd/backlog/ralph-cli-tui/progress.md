@@ -98,3 +98,10 @@
 - `App.tsx`: `App` owns `modalOpen` state and passes `modalOpen`/`onOpenModal`/`onCloseModal` to `AppLayout`. `AppLayout` renders the modal over the layout and builds `runningDirs` from agents whose status is running. On spawn it calls `manager.spawnAgent(prd)` and then closes the modal.
 - Tests: added `src/components/SpawnModal.test.tsx` (5 tests covering listing, j/Down + Enter, Escape, and the empty state) and an App test where the modal is open and Enter spawns a tab. All 58 tests pass and typecheck passes.
 - Notes for the keyboard-shortcuts task: nothing opens the modal yet. Bind `c` to `onOpenModal` (passed into AppLayout). While `modalOpen` is true, the global handler must ignore c/x/q/[/] because the modal's select and Escape handler already own the keyboard. In tests, Escape needs about 100ms after `pressEscape()` because of the input parser's escape-sequence timeout.
+
+## 2026-12-05 — StatusBar.tsx
+
+- Added `src/components/StatusBar.tsx`: `StatusBar({ active, totalCostUsd, runningCount })` is a 1-row bar laid out with `justifyContent="space-between"`. The left side shows the active agent's status icon (colored with `STATUS_COLOR`), "name — Iter i/max", the total cost, and "N running" when N > 0. The right side shows the dimmed key hints.
+- Pure helpers `formatCost`, `formatProgress`, and `KEY_HINTS` are exported from it. `formatCost` moved out of App.tsx, and App.tsx re-exports it. The placeholder `StatusBarRegion` in App.tsx is gone.
+- Added `src/components/StatusBar.test.tsx` (5 tests). All 63 tests pass and typecheck passes.
+- Notes: the bar is a single row for now. Stacking it on narrow terminals belongs to the resize and narrow-terminal tasks, which should pass a width from `useTerminalDimensions` into it. `runningCount` is already shown, and the quit-confirmation task can reuse it.
