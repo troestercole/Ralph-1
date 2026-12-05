@@ -17,10 +17,5 @@
     ],
     "deny": ["Read(.env*)", "Bash(rm *)", "Bash(git rm *)"],
     "defaultMode": "acceptEdits"
-  },
-  "sandbox": {
-    "enabled": true,
-    "autoAllowBashIfSandboxed": true,
-    "allowUnsandboxedCommands": true
   }
 }
