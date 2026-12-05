@@ -2,13 +2,17 @@ import { TextAttributes, type TabSelectOption, type TabSelectRenderable } from "
 import { useEffect, useMemo, useRef } from "react";
 import type { AgentSummary } from "../lib/agentManager.ts";
 import { STATUS_ICON } from "../lib/status.ts";
+import "./StatusTabSelect.ts";
 
 export const MIN_TAB_WIDTH = 10;
 export const MAX_TAB_WIDTH = 32;
 
-/** Tab label: PRD name plus its status icon, e.g. "snackbar ●". */
+/**
+ * Tab label: status icon then PRD name, e.g. "● snackbar". The icon comes first so it survives
+ * truncation of long names, and StatusTabSelect recolors it per status.
+ */
 export function tabLabel(agent: Pick<AgentSummary, "name" | "status">): string {
-  return `${agent.name} ${STATUS_ICON[agent.status]}`;
+  return `${STATUS_ICON[agent.status]} ${agent.name}`;
 }
 
 /**
@@ -38,7 +42,7 @@ export interface TabBarProps {
   width?: number;
 }
 
-/** Horizontal tab bar on top of the screen, backed by OpenTUI's <tab-select>. */
+/** Horizontal tab bar on top of the screen, backed by <status-tab-select> (OpenTUI's <tab-select> with colored status icons). */
 export function TabBar({ agents, activeIndex, onChange, focused = true, width }: TabBarProps) {
   const ref = useRef<TabSelectRenderable>(null);
   const options = useMemo(() => tabOptions(agents), [agents]);
@@ -62,7 +66,7 @@ export function TabBar({ agents, activeIndex, onChange, focused = true, width }:
   }
 
   return (
-    <tab-select
+    <status-tab-select
       ref={ref}
       options={options}
       tabWidth={tabWidth}
@@ -76,7 +80,7 @@ export function TabBar({ agents, activeIndex, onChange, focused = true, width }:
       focusedBackgroundColor="#000000"
       selectedBackgroundColor="#334455"
       selectedTextColor="#FFFFFF"
-      onChange={(index) => {
+      onChange={(index: number) => {
         if (index !== activeIndex) onChange(index);
       }}
     />

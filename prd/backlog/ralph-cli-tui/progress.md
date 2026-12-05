@@ -143,3 +143,11 @@
 - It shows at startup and again after the last tab is closed (`activeIndex === -1`).
 - Added `src/components/EmptyState.test.tsx` (2 tests, including a check that the text is centered horizontally and vertically). The existing App empty-state test still passes. All 84 tests pass and typecheck passes.
 - Next medium-priority task: agent status indicators in tabs. TabBar already shows `STATUS_ICON` per tab, so that one is probably mostly verification as well.
+
+## 2026-12-05 — Agent status indicators in tabs
+
+- The tabs already showed `STATUS_ICON`, but `<tab-select>` draws each label in one color, so every icon took on the tab's gray or white text color. The PRD calls for green running/complete, red error, and yellow stopped.
+- Added `src/components/StatusTabSelect.ts`: `StatusTabSelectRenderable` extends `TabSelectRenderable` and is registered with `extend()` as `<status-tab-select>`. After `super.renderSelf` runs, it redraws each visible tab's first glyph in `STATUS_COLOR[option.description]` and leaves the background alone. It reads the private `scrollOffset`/`maxVisibleTabs` at runtime, so check this after OpenTUI upgrades. The JSX typing is added by augmenting `@opentui/react/jsx-runtime`'s `JSX.IntrinsicElements` with `TabSelectProps`. The reconciler connects `onChange`/`focused` through `instanceof TabSelectRenderable`, so the subclass behaves the same as the built-in element.
+- `tabLabel` is now `"<icon> <name>"` (for example "● snackbar"). With the icon first, `drawTextFit` truncation of long names can't cut it off. TabBar renders `<status-tab-select>`, and `tabOptions` still puts the status in `description`, which is where the renderer reads it from.
+- Tests: updated the label assertions in TabBar/App and added 2 TabBar tests. One uses `captureSpans` to check each status's icon color and the tab's name color, and one checks that the icon survives truncation at width 14. All 86 tests pass and typecheck passes.
+- Next medium-priority task: resize handling via `useTerminalDimensions`. TabBar and SpawnModal already use it, so what's left is mainly the StatusBar stacking or truncating on narrow widths.

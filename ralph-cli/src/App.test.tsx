@@ -75,8 +75,8 @@ describe("AppLayout", () => {
     manager.spawnAgent(mkPrd("cart-upsell"));
     await Bun.sleep(0);
     const frame = await render(manager);
-    expect(frame).toContain("snackbar ●");
-    expect(frame).toContain("cart-upsell ●");
+    expect(frame).toContain("● snackbar");
+    expect(frame).toContain("● cart-upsell");
     expect(frame).toContain("cart-upsell — Iter 1/30");
     expect(frame).toContain("Iteration 1");
     expect(frame).not.toContain("No agents running.");
