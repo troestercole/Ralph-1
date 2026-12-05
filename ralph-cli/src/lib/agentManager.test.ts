@@ -128,6 +128,22 @@ describe("AgentManager", () => {
     expect(s.agents.map((x) => x.status)).toEqual(["stopped", "stopped"]);
   });
 
+  test("total cost keeps the spend of closed tabs", async () => {
+    const { manager, finishers } = setup(1);
+    const a = manager.spawnAgent(mkPrd("a"));
+    const b = manager.spawnAgent(mkPrd("b"));
+    await Promise.resolve();
+    finishers[0]!(0.25);
+    finishers[1]!(0.5);
+    await Promise.all([a.finished, b.finished]);
+    await manager.removeAgent(a.getState().id);
+    expect(manager.getState().agents).toHaveLength(1);
+    expect(manager.getState().totalCostUsd).toBeCloseTo(0.75);
+    await manager.removeActive();
+    expect(manager.getState().agents).toEqual([]);
+    expect(manager.getState().totalCostUsd).toBeCloseTo(0.75);
+  });
+
   test("does not re-render on log-only updates", async () => {
     const { manager, finishers } = setup(2);
     const a = manager.spawnAgent(mkPrd("a"));

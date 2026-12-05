@@ -205,3 +205,10 @@
 - `src/components/StatusBar.tsx`: new pure helpers `truncateText(text, max)` (adds an ellipsis "…" when it cuts) and `fitStatusName(active, cost, running, width?)`. In stacked mode the info row gets the full width. If it still doesn't fit, only the PRD name is shortened, never below 4 columns, so "— Iter i/max | $cost | N running" stays visible. Single-row mode always shows the full name, because it only applies when everything fits. `formatProgress` and `statusInfoText` take an optional `name` override.
 - Tests: 4 helper tests and 1 render test in StatusBar.test.tsx. I updated the App resize test, which now expects "● snackbar-webs… — Iter 1/30 | $0.00 | 1 running" at 50 columns. All 119 tests pass and typecheck passes.
 - Notes: the AgentPanel header (name + status + reason) still clips on very narrow terminals. It could reuse `truncateText` if that ever matters. Next low-priority task: total cost aggregation in the status bar. `state.totalCostUsd` is already summed by the manager and shown, so that one is probably just a check.
+
+## 2026-12-05 — Total cost aggregation in the status bar
+
+- The manager already summed `costUsd` over open tabs into `state.totalCostUsd`, and the StatusBar showed it. The gap: closing a tab (`x`) dropped that agent's spend, so the "total" went down even though the money was already spent.
+- `src/lib/agentManager.ts`: added a private `closedCostUsd` accumulator. `removeAgent` adds the runner's cost at close time, and after `runner.stop()` resolves it also adds any cost from a `result` that landed between SIGTERM and exit (then republishes). `totalCostUsd` is now open-tab cost plus `closedCostUsd`, so it covers the whole session.
+- Added an agentManager test: two agents finish ($0.25 + $0.50), both tabs are closed one at a time, and the total stays at $0.75. All 120 tests pass and typecheck passes.
+- Notes: cost only increases when an iteration's `result` message arrives (`total_cost_usd`), so a killed in-flight iteration adds nothing. Next low-priority task: `--help`. It already exists in `src/lib/args.ts`/`index.tsx` with tests, so it probably only needs a check and the box ticked.

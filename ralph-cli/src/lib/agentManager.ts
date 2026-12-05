@@ -18,6 +18,7 @@ export interface ManagerState {
   activeId: string | null;
   /** -1 when there are no tabs. */
   activeIndex: number;
+  /** Cost of every agent spawned this session, including tabs that have since been closed. */
   totalCostUsd: number;
   runningCount: number;
 }
@@ -60,6 +61,8 @@ export class AgentManager {
   private unsubs = new Map<string, () => void>();
   private pendingStops = new Set<Promise<void>>();
   private nextId = 1;
+  /** Cost already spent by agents whose tabs were closed; keeps the session total from dropping. */
+  private closedCostUsd = 0;
   private readonly opts: ManagerOptions;
 
   constructor(opts: ManagerOptions) {
@@ -101,12 +104,25 @@ export class AgentManager {
     this.unsubs.get(id)?.();
     this.unsubs.delete(id);
 
+    const costAtClose = runner.getState().costUsd;
+    this.closedCostUsd += costAtClose;
+
     const rest = agents.filter((a) => a.id !== id);
     let nextActive = activeId;
     if (activeId === id) nextActive = (rest[idx] ?? rest[idx - 1])?.id ?? null;
     this.commit(rest, nextActive);
 
-    const stop = runner.stop().finally(() => this.pendingStops.delete(stop));
+    const stop = runner
+      .stop()
+      .then(() => {
+        // A result can still land between SIGTERM and exit; count whatever it added.
+        const late = runner.getState().costUsd - costAtClose;
+        if (late > 0) {
+          this.closedCostUsd += late;
+          this.commit(this.state.agents, this.state.activeId);
+        }
+      })
+      .finally(() => this.pendingStops.delete(stop));
     this.pendingStops.add(stop);
     return stop;
   };
@@ -159,7 +175,7 @@ export class AgentManager {
       agents,
       activeId: activeIndex >= 0 ? activeId : null,
       activeIndex,
-      totalCostUsd: agents.reduce((sum, a) => sum + a.costUsd, 0),
+      totalCostUsd: agents.reduce((sum, a) => sum + a.costUsd, this.closedCostUsd),
       runningCount: agents.filter((a) => a.status === "running").length,
     };
     for (const l of this.listeners) l();
