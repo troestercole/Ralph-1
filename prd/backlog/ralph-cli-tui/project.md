@@ -294,7 +294,7 @@ Press c to spawn a new agent.
 - [x] Implement child process spawner (`lib/process.ts`) — claude and yolobox modes
 - [x] Build `useAgent` hook — single agent lifecycle management (stop as Complete only when `hasCompleteSignal(resultMsg)` is true AND `countOpenTasks(prd) === 0`; otherwise keep iterating)
 - [x] Build `useAgentManager` hook — multi-agent state with active tab tracking
-- [ ] Build `App.tsx` root layout — tab bar, content area, status bar
+- [x] Build `App.tsx` root layout — tab bar, content area, status bar
 - [ ] Build `AgentPanel.tsx` — scrollbox with parsed log entries
 - [ ] Build `SpawnModal.tsx` — modal overlay with PRD select list
 - [ ] Build `StatusBar.tsx` — iteration progress, cost, keyboard hints

@@ -71,3 +71,12 @@
 - Added `src/hooks/useAgentManager.ts`: `useAgentManager(opts)` creates the manager once and returns `{ manager, state }` through `useSyncExternalStore`. Options are only read on the first render.
 - Added `src/lib/agentManager.test.ts` (8 tests, using real `AgentRunner`s with a controllable fake spawner). All 48 tests pass and typecheck passes.
 - Notes for App/TabBar/AgentPanel: in App, call `useAgentManager({ maxIterations: iterations, yolobox: useYolobox })`. Render `AgentPanel` for `state.agents[state.activeIndex]` and have it call `useAgent(summary.runner)` to get logs. Give it `key={id}` so it remounts per tab. The TabBar reads `state.agents` (name and status) and `activeIndex`, and its onChange calls `manager.setActiveIndex`. The StatusBar uses the active summary's `iteration`/`maxIterations`, `state.totalCostUsd`, and `runningCount` for the quit confirmation.
+
+## 2026-12-05 — App.tsx root layout
+
+- `src/App.tsx`: `App` calls `useAgentManager({ maxIterations, yolobox, createRunner? })` and renders `AppLayout({ manager, state, prdDir, useYolobox })`. `AppLayout` is the testable part. It has three rows:
+  - Tab bar region, 1 row: `[name ●]` for each agent. The active tab is bold and the inactive ones are gray. The status icon and color come from the exported `STATUS_ICON`/`STATUS_COLOR` maps (running/complete green, error red, stopped yellow).
+  - Content area, bordered: the empty state ("No agents running. / Press c to spawn a new agent.") or `ActiveAgentRegion`. That region is keyed by agent id and calls `useAgent(runner)`. It is a sticky-bottom `<scrollbox>` that only renders raw text for now.
+  - Status bar region, 1 row: "name — Iter i/max", the total cost (`formatCost`), and the key hints.
+- Added `src/App.test.tsx` (2 tests, using `@opentui/react/test-utils` `testRender` plus a hanging fake spawner). The tests cover the empty state, tabs, and iteration progress. All 50 tests pass and typecheck passes, and the layout renders in a pty.
+- Notes: the three regions are placeholders. Replace them with `TabBar.tsx` (`<tab-select>`), `AgentPanel.tsx`/`LogEntry.tsx`, and `StatusBar.tsx` in their own tasks. Reuse `STATUS_ICON`/`STATUS_COLOR`/`formatCost` from App.tsx, or move them into the component files. There's no keyboard handling yet, so tabs can't be spawned from the UI until the SpawnModal and shortcut tasks land. `manager` is passed to `AppLayout` for those.
