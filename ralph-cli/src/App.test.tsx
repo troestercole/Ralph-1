@@ -141,7 +141,8 @@ describe("terminal resize", () => {
     });
     await setup.renderOnce();
     const [info, hints] = lastRows(2);
-    expect(info).toContain("snackbar-webshop — Iter 1/30");
+    // 50 columns: the info row gets its own line and the long PRD name is shortened to fit.
+    expect(info).toContain("● snackbar-webs… — Iter 1/30 | $0.00 | 1 running");
     expect(info).not.toContain("c new");
     expect(hints).toContain("c new | x close | [/] tabs | q quit");
 

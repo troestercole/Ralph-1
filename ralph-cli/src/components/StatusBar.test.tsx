@@ -6,8 +6,10 @@ import {
   SHORT_KEY_HINTS,
   StatusBar,
   formatCost,
+  fitStatusName,
   formatProgress,
   statusBarLayout,
+  truncateText,
   statusInfoText,
 } from "./StatusBar.tsx";
 import type { AgentSummary } from "../lib/agentManager.ts";
@@ -63,6 +65,35 @@ describe("StatusBar helpers", () => {
   });
 });
 
+describe("StatusBar name truncation", () => {
+  test("truncateText adds an ellipsis only when cutting", () => {
+    expect(truncateText("abcdef", 6)).toBe("abcdef");
+    expect(truncateText("abcdef", 4)).toBe("abc…");
+    expect(truncateText("abcdef", 1)).toBe("…");
+    expect(truncateText("abcdef", 0)).toBe("");
+  });
+
+  test("fitStatusName keeps the full name when it fits or width is unknown", () => {
+    const a = summary();
+    expect(fitStatusName(a, 1.5, 2)).toBe("snackbar-webshop");
+    expect(fitStatusName(a, 1.5, 2, 200)).toBe("snackbar-webshop");
+    expect(fitStatusName(undefined, 0, 0, 10)).toBeUndefined();
+  });
+
+  test("fitStatusName shrinks the name so the info row fits exactly", () => {
+    const a = summary({ name: "a-really-long-prd-directory-name-that-goes-on" });
+    const width = 50;
+    const name = fitStatusName(a, 1.5, 2, width)!;
+    expect(name.endsWith("…")).toBe(true);
+    expect(statusInfoText(a, 1.5, 2, name).length).toBe(width - 2);
+  });
+
+  test("fitStatusName never goes below 4 columns", () => {
+    const name = fitStatusName(summary({ name: "a-really-long-prd-name" }), 1.5, 2, 20)!;
+    expect(name).toBe("a-r…");
+  });
+});
+
 describe("StatusBar", () => {
   test("shows progress, status icon, cost, running count and hints", async () => {
     const out = await frame(<StatusBar active={summary()} totalCostUsd={1.5} runningCount={2} />);
@@ -92,5 +123,14 @@ describe("StatusBar", () => {
   test("very narrow terminal uses short hints", async () => {
     const out = await frame(<StatusBar active={summary()} totalCostUsd={0} runningCount={0} width={32} />, 32, 2);
     expect(out.split("\n")[1]).toContain(SHORT_KEY_HINTS);
+  });
+
+  test("narrow terminal truncates a long PRD name but keeps iteration and cost", async () => {
+    const a = summary({ name: "a-really-long-prd-directory-name-that-goes-on" });
+    const out = await frame(<StatusBar active={a} totalCostUsd={1.5} runningCount={2} width={50} />, 50, 2);
+    const row = out.split("\n")[0]!;
+    expect(row).toContain("● a-really-long… — Iter");
+    expect(row).toContain("— Iter 3/30 | $1.50 | 2 running");
+    expect(row).not.toContain("goes-on");
   });
 });
