@@ -1,8 +1,9 @@
-import { TextAttributes, type SelectOption } from "@opentui/core";
+import type { SelectOption } from "@opentui/core";
 import { useKeyboard, useTerminalDimensions } from "@opentui/react";
 import { useMemo } from "react";
 import { discoverPrds } from "../lib/discover.ts";
 import type { Prd } from "../types.ts";
+import { BORDER_STYLE, COLORS } from "../lib/theme.ts";
 
 export interface SpawnModalProps {
   /** PRD directory to scan (resolved against cwd). Scanned on every open so new PRDs show up. */
@@ -56,9 +57,9 @@ export function SpawnModal({ prdDir, runningDirs, onSpawn, onClose, discover, cw
       height={modalHeight}
       zIndex={100}
       border
-      borderStyle="rounded"
-      borderColor="#00AAFF"
-      backgroundColor="#111111"
+      borderStyle={BORDER_STYLE}
+      borderColor={COLORS.accent}
+      backgroundColor={COLORS.surface}
       title=" Spawn agent "
       titleAlignment="center"
       flexDirection="column"
@@ -66,7 +67,7 @@ export function SpawnModal({ prdDir, runningDirs, onSpawn, onClose, discover, cw
       paddingRight={1}
     >
       {prds.length === 0 ? (
-        <text fg="#FFAA00">{`No eligible PRDs found in ${prdDir}`}</text>
+        <text fg={COLORS.warning}>{`No eligible PRDs found in ${prdDir}`}</text>
       ) : (
         <select
           focused
@@ -75,17 +76,19 @@ export function SpawnModal({ prdDir, runningDirs, onSpawn, onClose, discover, cw
           flexGrow={1}
           showScrollIndicator
           wrapSelection
-          backgroundColor="#111111"
-          focusedBackgroundColor="#111111"
-          selectedBackgroundColor="#00AAFF"
-          selectedTextColor="#000000"
+          textColor={COLORS.text}
+          focusedTextColor={COLORS.text}
+          backgroundColor={COLORS.surface}
+          focusedBackgroundColor={COLORS.surface}
+          selectedBackgroundColor={COLORS.accent}
+          selectedTextColor={COLORS.onAccent}
           showDescription={false}
           onSelect={(_i, opt) => {
             if (opt?.value) onSpawn(opt.value as Prd);
           }}
         />
       )}
-      <text attributes={TextAttributes.DIM}>
+      <text fg={COLORS.muted}>
         {prds.length === 0 ? "Esc close" : "↑/↓ j/k move · Enter spawn · Esc close"}
       </text>
     </box>

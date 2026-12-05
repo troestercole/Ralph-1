@@ -1,8 +1,9 @@
-import { TextAttributes, type TabSelectOption, type TabSelectRenderable } from "@opentui/core";
+import type { TabSelectOption, TabSelectRenderable } from "@opentui/core";
 import { useEffect, useMemo, useRef } from "react";
 import type { AgentSummary } from "../lib/agentManager.ts";
 import { STATUS_ICON } from "../lib/status.ts";
 import "./StatusTabSelect.ts";
+import { COLORS } from "../lib/theme.ts";
 
 export const MIN_TAB_WIDTH = 10;
 export const MAX_TAB_WIDTH = 32;
@@ -60,7 +61,7 @@ export function TabBar({ agents, activeIndex, onChange, focused = true, width }:
   if (agents.length === 0) {
     return (
       <box height={2} paddingLeft={1}>
-        <text attributes={TextAttributes.DIM}>Ralph — no agents</text>
+        <text fg={COLORS.muted}>Ralph — no agents</text>
       </box>
     );
   }
@@ -74,12 +75,13 @@ export function TabBar({ agents, activeIndex, onChange, focused = true, width }:
       showUnderline
       showScrollArrows
       focused={focused}
-      textColor="#888888"
-      focusedTextColor="#888888"
-      backgroundColor="#000000"
-      focusedBackgroundColor="#000000"
-      selectedBackgroundColor="#334455"
-      selectedTextColor="#FFFFFF"
+      textColor={COLORS.muted}
+      focusedTextColor={COLORS.muted}
+      backgroundColor={COLORS.background}
+      focusedBackgroundColor={COLORS.background}
+      selectedBackgroundColor={COLORS.selection}
+      selectedTextColor={COLORS.text}
+      selectedDescriptionColor={COLORS.muted}
       onChange={(index: number) => {
         if (index !== activeIndex) onChange(index);
       }}

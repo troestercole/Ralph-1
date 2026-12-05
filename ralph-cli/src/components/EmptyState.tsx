@@ -1,4 +1,5 @@
 import { TextAttributes } from "@opentui/core";
+import { COLORS } from "../lib/theme.ts";
 
 export interface EmptyStateProps {
   prdDir: string;
@@ -19,14 +20,14 @@ export function EmptyState({ prdDir, useYolobox }: EmptyStateProps) {
     <box flexGrow={1} flexDirection="column" alignItems="center" justifyContent="center">
       <text attributes={TextAttributes.BOLD}>No agents running.</text>
       <text>
-        <span fg="#888888">Press </span>
-        <span fg="#00ffff" attributes={TextAttributes.BOLD}>
+        <span fg={COLORS.muted}>Press </span>
+        <span fg={COLORS.accent} attributes={TextAttributes.BOLD}>
           c
         </span>
-        <span fg="#888888"> to spawn a new agent.</span>
+        <span fg={COLORS.muted}> to spawn a new agent.</span>
       </text>
       <text> </text>
-      <text attributes={TextAttributes.DIM}>{emptyStateContext(prdDir, useYolobox)}</text>
+      <text fg={COLORS.muted} attributes={TextAttributes.DIM}>{emptyStateContext(prdDir, useYolobox)}</text>
     </box>
   );
 }

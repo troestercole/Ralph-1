@@ -1,15 +1,16 @@
 import { TextAttributes } from "@opentui/core";
 import { formatLogEntry } from "../lib/format.ts";
 import type { LogEntry as LogEntryData } from "../types.ts";
+import { COLORS } from "../lib/theme.ts";
 
 /** Palette for log output (see PRD "Color Scheme"). */
 export const LOG_COLORS = {
-  claude: "#22d3ee",
-  text: "#ffffff",
-  tool: "#eab308",
-  muted: "#888888",
-  error: "#ef4444",
-  success: "#22c55e",
+  claude: COLORS.accent,
+  text: COLORS.text,
+  tool: COLORS.warning,
+  muted: COLORS.muted,
+  error: COLORS.error,
+  success: COLORS.success,
 } as const;
 
 /** A styled run of text within one terminal line. */

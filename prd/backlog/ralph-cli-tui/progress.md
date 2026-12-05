@@ -219,3 +219,14 @@
 - `index.tsx` imports it. The behaviour is unchanged: help goes to stdout with exit 0 and no renderer, and a bad flag prints the error plus usage to stderr with exit 1. Preflight is skipped for `--help`.
 - Tests: 3 new tests in `src/lib/args.test.ts`. They check that every flag and default is documented, that the keys are listed, and an end-to-end check that `bun src/index.tsx --help` and `-h` print exactly `USAGE` and exit 0. All 123 tests pass and typecheck passes.
 - Next low-priority task: polish border styles and the color theme for visual consistency.
+
+## 2026-12-05 — Border and color theme polish
+
+- Added `src/lib/theme.ts` as the one place colors and borders are defined. `COLORS` holds accent (cyan `#22d3ee`), text, muted, border, success, warning, error, background, surface, selection and onAccent. `BORDER_STYLE` is `"rounded"`.
+- Every component now reads from it. Before this, the code mixed `#00ffff`/`#00AAFF`/`#22d3ee` for cyan and `#FFAA00`/`#eab308` for amber, and the content frame used a `single` border while the modals were rounded. Now:
+  - The content area is a rounded frame in `COLORS.border`. The spawn modal is rounded in accent and the quit dialog is rounded in warning, both on `COLORS.surface`.
+  - `STATUS_COLOR` and `LOG_COLORS` are built from `COLORS`, so tab icons, the status bar, the panel header and log lines all use the same green, red and amber.
+  - Hints and secondary text use `fg={COLORS.muted}` in place of a mix of `DIM` and `#888888`. The selected tab background is now `COLORS.selection` (`#1e3a4a`, a teal that goes with the accent). The quit dialog's warning line is bold.
+  - Removed `TextAttributes` imports that were no longer used.
+- Added `src/lib/theme.test.ts` (3 tests): palette values are valid hex, status colors come from the palette, and a source scan fails if any non-test file outside theme.ts hardcodes a hex color or a literal `borderStyle="…"`. All 126 tests pass and typecheck passes. In a pty smoke test the main frame and the spawn modal both draw rounded corners.
+- Next: the last task, a CLAUDE.md with a project description.

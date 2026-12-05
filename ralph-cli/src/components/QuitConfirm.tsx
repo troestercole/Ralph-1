@@ -1,6 +1,7 @@
 import { TextAttributes } from "@opentui/core";
 import { useKeyboard, useTerminalDimensions } from "@opentui/react";
 import type { KeyLike } from "../lib/keys.ts";
+import { BORDER_STYLE, COLORS } from "../lib/theme.ts";
 
 export interface QuitConfirmProps {
   /** Number of agents still running (shown in the prompt). */
@@ -57,18 +58,18 @@ export function QuitConfirm({ runningCount, onConfirm, onCancel }: QuitConfirmPr
       height={boxHeight}
       zIndex={110}
       border
-      borderStyle="rounded"
-      borderColor="#FFAA00"
-      backgroundColor="#111111"
+      borderStyle={BORDER_STYLE}
+      borderColor={COLORS.warning}
+      backgroundColor={COLORS.surface}
       title=" Quit ralph? "
       titleAlignment="center"
       flexDirection="column"
       paddingLeft={1}
       paddingRight={1}
     >
-      <text fg="#FFAA00">{quitConfirmMessage(runningCount)}</text>
-      <text>Quit and stop them? (y/n)</text>
-      <text attributes={TextAttributes.DIM}>y/Enter quit · n/Esc cancel</text>
+      <text fg={COLORS.warning} attributes={TextAttributes.BOLD}>{quitConfirmMessage(runningCount)}</text>
+      <text fg={COLORS.text}>Quit and stop them? (y/n)</text>
+      <text fg={COLORS.muted}>y/Enter quit · n/Esc cancel</text>
     </box>
   );
 }

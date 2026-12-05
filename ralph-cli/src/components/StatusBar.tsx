@@ -1,6 +1,6 @@
-import { TextAttributes } from "@opentui/core";
 import type { AgentSummary } from "../lib/agentManager.ts";
 import { STATUS_COLOR, STATUS_ICON } from "../lib/status.ts";
+import { COLORS } from "../lib/theme.ts";
 
 export const KEY_HINTS = "c new | x close | [/] tabs | q quit";
 /** Compact hints for terminals too narrow for KEY_HINTS on its own row. */
@@ -115,10 +115,10 @@ export function StatusBar({ active, totalCostUsd, runningCount, width }: StatusB
       <text wrapMode="none">
         {active && <span fg={STATUS_COLOR[active.status]}>{`${STATUS_ICON[active.status]} `}</span>}
         {formatProgress(active, name)}
-        <span fg="#888888">{` | ${formatCost(totalCostUsd)}`}</span>
-        {runningCount > 0 && <span fg="#888888">{` | ${runningCount} running`}</span>}
+        <span fg={COLORS.muted}>{` | ${formatCost(totalCostUsd)}`}</span>
+        {runningCount > 0 && <span fg={COLORS.muted}>{` | ${runningCount} running`}</span>}
       </text>
-      <text wrapMode="none" attributes={TextAttributes.DIM}>
+      <text wrapMode="none" fg={COLORS.muted}>
         {layout.hints}
       </text>
     </box>
