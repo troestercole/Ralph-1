@@ -25,3 +25,13 @@
 - Added `src/lib/prompt.ts`: `buildPrompt(prd, cwd = process.cwd())`, ported from ralph.js. It emits the same text, but `@` paths are now relative to `cwd` (the agent's working directory) and not to the script's location, and they always use forward slashes.
 - Added `src/lib/prompt.test.ts` (4 tests). One of them asserts the exact ralph.js layout. All 15 tests pass and typecheck passes.
 - Notes: the prompt doesn't read file contents. Claude resolves the `@` references itself, so a missing progress.md is fine. Spawn the child process with `cwd` set to the same directory used here, which is process.cwd() by default. ralph.js also unsets the `CLAUDECODE` env var for the child, and `lib/process.ts` should do the same.
+
+## 2026-12-05 — Stream-json parser
+
+- Added a `LogEntry` union to `src/types.ts` with these kinds: `init`, `thinking`, `text`, `tool`, `tool-result`, `tool-error`, `result`, plus free-form `info`/`error` for stderr and iteration markers.
+- Added `src/lib/parser.ts`:
+  - `StreamJsonParser`: line-buffered. `push(chunk)` accepts a string or Uint8Array and decodes multi-byte UTF-8 safely across chunks. `flush()` handles a trailing line when the stream closes. Non-JSON lines are skipped.
+  - `messageToEntries(msg)`: ports ralph.js `handleMessage`. Thinking previews are capped at 200 chars, tool results show 5 lines plus a `moreLines` count, and errors show 3 lines. Tool results fall back to `block.content` (a string or text blocks) when `tool_use_result.stdout/stderr` is missing, because ralph.js only showed Bash output.
+  - `toolDetail`, `formatResultSummary` (prints "Done: N turns, X.Xs, $Y.YYYY"), `hasCompleteSignal(msg)`, and `COMPLETE_SIGNAL`.
+- Added `src/lib/parser.test.ts` (9 tests). All 24 tests pass and typecheck passes.
+- Notes for useAgent: ralph.js detects COMPLETE only from the final `result` message's text. `hasCompleteSignal` also matches assistant text blocks. To avoid false positives (for example, Claude quoting the instructions), it's probably safest to check only `type === "result"` messages. Cost for the status bar comes from `result.costUsd`, summed per iteration.
