@@ -295,7 +295,7 @@ Press c to spawn a new agent.
 - [x] Build `useAgent` hook — single agent lifecycle management (stop as Complete only when `hasCompleteSignal(resultMsg)` is true AND `countOpenTasks(prd) === 0`; otherwise keep iterating)
 - [x] Build `useAgentManager` hook — multi-agent state with active tab tracking
 - [x] Build `App.tsx` root layout — tab bar, content area, status bar
-- [ ] Build `AgentPanel.tsx` — scrollbox with parsed log entries
+- [x] Build `AgentPanel.tsx` — scrollbox with parsed log entries
 - [ ] Build `SpawnModal.tsx` — modal overlay with PRD select list
 - [ ] Build `StatusBar.tsx` — iteration progress, cost, keyboard hints
 - [ ] Build `TabBar.tsx` — tab-select with agent status indicators

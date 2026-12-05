@@ -1,8 +1,10 @@
 import { TextAttributes } from "@opentui/core";
-import { useAgent } from "./hooks/useAgent.ts";
+import { AgentPanel } from "./components/AgentPanel.tsx";
 import { useAgentManager } from "./hooks/useAgentManager.ts";
 import type { AgentManager, AgentSummary, ManagerOptions, ManagerState } from "./lib/agentManager.ts";
-import type { AgentStatus } from "./types.ts";
+import { STATUS_COLOR, STATUS_ICON } from "./lib/status.ts";
+
+export { STATUS_COLOR, STATUS_ICON };
 
 export interface AppProps {
   iterations: number;
@@ -27,7 +29,7 @@ export interface AppLayoutProps {
 
 /**
  * Three-row layout: tab bar (top), content area (active agent or empty state), status bar (bottom).
- * The regions are placeholders that the dedicated TabBar / AgentPanel / StatusBar components replace.
+ * The tab bar and status bar regions are placeholders that TabBar / StatusBar replace.
  */
 export function AppLayout({ state, prdDir, useYolobox }: AppLayoutProps) {
   const active = state.activeIndex >= 0 ? state.agents[state.activeIndex] : undefined;
@@ -35,26 +37,12 @@ export function AppLayout({ state, prdDir, useYolobox }: AppLayoutProps) {
     <box flexDirection="column" flexGrow={1}>
       <TabBarRegion state={state} />
       <box flexGrow={1} flexDirection="column" border borderStyle="single" borderColor="#555555">
-        {active ? <ActiveAgentRegion key={active.id} summary={active} /> : <EmptyState prdDir={prdDir} useYolobox={useYolobox} />}
+        {active ? <AgentPanel key={active.id} runner={active.runner} /> : <EmptyState prdDir={prdDir} useYolobox={useYolobox} />}
       </box>
       <StatusBarRegion state={state} active={active} />
     </box>
   );
 }
-
-export const STATUS_ICON: Record<AgentStatus, string> = {
-  running: "●",
-  complete: "✓",
-  error: "✗",
-  stopped: "■",
-};
-
-export const STATUS_COLOR: Record<AgentStatus, string> = {
-  running: "#22c55e",
-  complete: "#22c55e",
-  error: "#ef4444",
-  stopped: "#eab308",
-};
 
 function TabBarRegion({ state }: { state: ManagerState }) {
   if (state.agents.length === 0) {
@@ -78,21 +66,6 @@ function TabBarRegion({ state }: { state: ManagerState }) {
         </text>
       ))}
     </box>
-  );
-}
-
-function ActiveAgentRegion({ summary }: { summary: AgentSummary }) {
-  const agent = useAgent(summary.runner);
-  return (
-    <scrollbox flexGrow={1} stickyScroll stickyStart="bottom">
-      {agent.logs.map((entry, i) => (
-        <text key={i} attributes={TextAttributes.DIM}>
-          {entry.kind === "info" || entry.kind === "error" || entry.kind === "text"
-            ? entry.text
-            : `[${entry.kind}]`}
-        </text>
-      ))}
-    </scrollbox>
   );
 }
 
