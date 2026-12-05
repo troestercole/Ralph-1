@@ -212,3 +212,10 @@
 - `src/lib/agentManager.ts`: added a private `closedCostUsd` accumulator. `removeAgent` adds the runner's cost at close time, and after `runner.stop()` resolves it also adds any cost from a `result` that landed between SIGTERM and exit (then republishes). `totalCostUsd` is now open-tab cost plus `closedCostUsd`, so it covers the whole session.
 - Added an agentManager test: two agents finish ($0.25 + $0.50), both tabs are closed one at a time, and the total stays at $0.75. All 120 tests pass and typecheck passes.
 - Notes: cost only increases when an iteration's `result` message arrives (`total_cost_usd`), so a killed in-flight iteration adds nothing. Next low-priority task: `--help`. It already exists in `src/lib/args.ts`/`index.tsx` with tests, so it probably only needs a check and the box ticked.
+
+## 2026-12-05 — `--help` flag
+
+- `--help`/`-h` already parsed and printed a short usage. To finish the task, `USAGE` moved from `index.tsx` into `src/lib/args.ts` as an export, so tests can reach it. It now has a one-line description, the flags (defaults come from `DEFAULT_ITERATIONS`/`DEFAULT_PRD_DIR`, so they can't drift), what counts as a PRD, when an agent stops, the keyboard shortcuts, and examples. It avoids the literal completion tag.
+- `index.tsx` imports it. The behaviour is unchanged: help goes to stdout with exit 0 and no renderer, and a bad flag prints the error plus usage to stderr with exit 1. Preflight is skipped for `--help`.
+- Tests: 3 new tests in `src/lib/args.test.ts`. They check that every flag and default is documented, that the keys are listed, and an end-to-end check that `bun src/index.tsx --help` and `-h` print exactly `USAGE` and exit 0. All 123 tests pass and typecheck passes.
+- Next low-priority task: polish border styles and the color theme for visual consistency.

@@ -317,6 +317,6 @@ Press c to spawn a new agent.
 - [x] Auto-scroll to bottom of log when new output arrives
 - [x] Truncate long tab names for narrow terminals
 - [x] Add total cost aggregation across all agents in status bar
-- [ ] Add `--help` flag with usage information
+- [x] Add `--help` flag with usage information
 - [ ] Polish border styles and color theme for visual consistency
 - [ ] Create a CLAUDE.md file with a project description

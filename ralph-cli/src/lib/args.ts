@@ -52,3 +52,30 @@ export function parseCliArgs(argv: string[]): ParseResult {
     options: { iterations, yolobox: values.yolobox ?? false, prdDir, help: values.help ?? false },
   };
 }
+
+/** Full `--help` text. Kept here (not in index.tsx) so it can be tested without starting the TUI. */
+export const USAGE = `ralph — run Claude agents on PRDs from a multi-tab terminal UI
+
+Usage: ralph [options]
+
+Options:
+  -n, --iterations <n>  Max iterations per agent (default: ${DEFAULT_ITERATIONS})
+      --yolobox         Run agents inside the yolobox sandbox
+      --prd-dir <path>  PRD directory to scan (default: ${DEFAULT_PRD_DIR})
+  -h, --help            Show this help
+
+A PRD is any subdirectory of --prd-dir that contains a project.md.
+Each agent runs claude repeatedly until it outputs the COMPLETE signal with
+no open tasks left in project.md, or until it reaches the iteration limit.
+
+Keys:
+  c         Spawn an agent (pick a PRD)
+  [ ] ← →   Switch tabs
+  x         Close the active tab (stops its agent)
+  q, ^C     Quit (asks first if agents are still running)
+  Esc       Close the PRD picker
+
+Examples:
+  ralph
+  ralph --yolobox --iterations 20
+  ralph --prd-dir prd/active`;

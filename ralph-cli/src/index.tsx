@@ -2,16 +2,8 @@
 import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { App } from "./App.tsx";
-import { parseCliArgs } from "./lib/args.ts";
+import { USAGE, parseCliArgs } from "./lib/args.ts";
 import { preflight } from "./lib/preflight.ts";
-
-const USAGE = `Usage: ralph [options]
-
-Options:
-  -n, --iterations <n>  Max iterations per agent (default: 30)
-      --yolobox         Run agents inside the yolobox sandbox
-      --prd-dir <path>  PRD directory to scan (default: prd/backlog)
-  -h, --help            Show this help`;
 
 const parsed = parseCliArgs(Bun.argv.slice(2));
 const preflightError = parsed.ok && !parsed.options.help ? preflight(parsed.options) : null;
