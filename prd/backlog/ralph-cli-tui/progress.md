@@ -230,3 +230,9 @@
   - Removed `TextAttributes` imports that were no longer used.
 - Added `src/lib/theme.test.ts` (3 tests): palette values are valid hex, status colors come from the palette, and a source scan fails if any non-test file outside theme.ts hardcodes a hex color or a literal `borderStyle="…"`. All 126 tests pass and typecheck passes. In a pty smoke test the main frame and the spawn modal both draw rounded corners.
 - Next: the last task, a CLAUDE.md with a project description.
+
+## 2026-12-05 — CLAUDE.md
+
+- Added `ralph-cli/CLAUDE.md`. It covers what the project is (a multi-agent replacement for ralph.js, and how it runs claude or yolobox per tab), the stack, the dev commands (dev/test/typecheck/build/install-cli/link), and a map of `src/` (entry, App/AppLayout, components, hooks, the React-free `lib/` modules, and `scripts/`). It also lists the conventions and gotchas collected in this log: no `process.exit()`, pure and injectable lib code, colors only from `theme.ts` (enforced by a test), the strict completion rule, keyboard ownership between tab-select, overlays and the global handler, the private fields `StatusTabSelect` depends on, test-utils tips, and why the build uses `--compile`.
+- It points to the PRD and this progress log for the full spec and history. It doesn't contain the literal completion tag. `CLAUDE.md` isn't in the package `files` whitelist, so it isn't published.
+- All 126 tests pass and typecheck passes. This was the last open task, so every task in the PRD is now checked off.

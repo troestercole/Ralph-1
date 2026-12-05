@@ -319,4 +319,4 @@ Press c to spawn a new agent.
 - [x] Add total cost aggregation across all agents in status bar
 - [x] Add `--help` flag with usage information
 - [x] Polish border styles and color theme for visual consistency
-- [ ] Create a CLAUDE.md file with a project description
+- [x] Create a CLAUDE.md file with a project description
