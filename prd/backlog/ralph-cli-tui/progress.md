@@ -59,3 +59,15 @@
 - Added `src/hooks/useAgent.ts`: `useAgent(runner)` wraps `useSyncExternalStore`. Added the `@types/react` dev dependency so typecheck passes.
 - Added `src/lib/agent.test.ts` (6 tests, using a fake spawner). All 40 tests pass and typecheck passes.
 - Notes for useAgentManager: keep `AgentRunner` instances in state, so a hook isn't called per agent inside a loop. Each tab component calls `useAgent(runner)`. On close or quit, `await runner.stop()`. Total cost is the sum of `runner.getState().costUsd`, and the manager needs to subscribe to every runner to keep it current.
+
+## 2026-12-05 — useAgentManager hook
+
+- Added `src/lib/agentManager.ts` with `AgentManager`, which has no React dependency. It owns the `AgentRunner`s (one per tab) and the active tab, and exposes `subscribe`/`getState`. The immutable `ManagerState` contains `agents` (an `AgentSummary[]` with id, name, status, iteration, maxIterations, costUsd, and `runner`), `activeId`, `activeIndex` (-1 when empty), `totalCostUsd`, and `runningCount`.
+  - `spawnAgent(prd)` creates a runner with id `agent-N`, appends it, and focuses it. The same PRD can be spawned more than once.
+  - `removeAgent(id)` / `removeActive()` drop the tab right away so the UI stays responsive, then kill the process in the background with `runner.stop()`, which sends SIGTERM and then SIGKILL. The returned promise resolves once the process exits. Focus moves to the next tab, or to the previous one if the closed tab was last.
+  - `setActive(id)`, `setActiveIndex(i)`, `nextTab()`/`prevTab()` (wrapping), and `cycle(delta)`.
+  - `stopAll()` kills every agent and also waits for kills still pending from closed tabs. Call it before `renderer.destroy()` on quit.
+  - The manager subscribes to each runner but only publishes a new snapshot when status, iteration, or cost changes. Log lines don't re-render the App or the tab bar.
+- Added `src/hooks/useAgentManager.ts`: `useAgentManager(opts)` creates the manager once and returns `{ manager, state }` through `useSyncExternalStore`. Options are only read on the first render.
+- Added `src/lib/agentManager.test.ts` (8 tests, using real `AgentRunner`s with a controllable fake spawner). All 48 tests pass and typecheck passes.
+- Notes for App/TabBar/AgentPanel: in App, call `useAgentManager({ maxIterations: iterations, yolobox: useYolobox })`. Render `AgentPanel` for `state.agents[state.activeIndex]` and have it call `useAgent(summary.runner)` to get logs. Give it `key={id}` so it remounts per tab. The TabBar reads `state.agents` (name and status) and `activeIndex`, and its onChange calls `manager.setActiveIndex`. The StatusBar uses the active summary's `iteration`/`maxIterations`, `state.totalCostUsd`, and `runningCount` for the quit confirmation.
