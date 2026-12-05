@@ -192,3 +192,9 @@
 - Tests: `scripts/install-cli.test.ts` (4 tests, including the symlink case) and 2 script assertions in `src/package.test.ts`. All 113 tests pass and typecheck passes. Checked by hand: `RALPH_INSTALL_DIR=/tmp/ralphbin bun run install-cli`, then from /tmp `ralph --help` works and `--bogus` exits 1. The compiled binary also renders the empty-state TUI in a pty from an unrelated directory.
 - README documents both scripts. `scripts/` isn't in the `files` whitelist because it's for dev only.
 - Next: the low-priority tasks. Auto-scroll is probably already handled, since AgentPanel's scrollbox is sticky-bottom, so check that first. `--help` already exists and only needs to be checked off.
+
+## 2026-12-05 — Auto-scroll to newest log output
+
+- AgentPanel's `<scrollbox>` already had `stickyScroll stickyStart="bottom"`, so no code change was needed. OpenTUI keeps the view pinned to the bottom as content grows. If the user scrolls up (mouse wheel), it stops following until they scroll back to the bottom.
+- Added a test in `src/components/AgentPanel.test.tsx` that renders 30 lines into a 10-row panel and checks that the newest line is visible and the oldest isn't. It then pushes 15 more lines after mount and checks that the view followed them. With the sticky props removed, the test fails. All 114 tests pass and typecheck passes.
+- Notes: the scrollbox is never focused, so there's no keyboard scrolling. If that's wanted, it would compete with the tab-select for focus (see the TabBar notes). Next low-priority task: truncating long tab names on narrow terminals. `computeTabWidth` plus `drawTextFit` already truncate tab labels, so what's mainly left is the StatusBar info row, which still clips.

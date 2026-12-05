@@ -314,7 +314,7 @@ Press c to spawn a new agent.
 
 ### Low Priority
 
-- [ ] Auto-scroll to bottom of log when new output arrives
+- [x] Auto-scroll to bottom of log when new output arrives
 - [ ] Truncate long tab names for narrow terminals
 - [ ] Add total cost aggregation across all agents in status bar
 - [ ] Add `--help` flag with usage information

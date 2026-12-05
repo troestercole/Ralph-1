@@ -57,4 +57,46 @@ describe("AgentPanel", () => {
     expect(frame).toContain("Claude: I'll start with the theme.");
     expect(frame).toContain("tool Bash npm install");
   });
+
+  test("auto-scrolls to the newest output as it arrives", async () => {
+    let emit!: (msg: unknown) => void;
+    const liveSpawn: Spawner = (_prompt, opts) => {
+      let resolve!: (e: ProcessExit) => void;
+      const done = new Promise<ProcessExit>((r) => (resolve = r));
+      emit = (msg) => opts.onMessage?.(msg as never);
+      return {
+        pid: 1,
+        done,
+        kill: async () => {
+          const exit: ProcessExit = { code: null, signal: "SIGTERM", killed: true, result: null };
+          resolve(exit);
+          return exit;
+        },
+      };
+    };
+    const say = (text: string) => emit({ type: "assistant", message: { content: [{ type: "text", text }] } });
+
+    const runner = new AgentRunner({ id: "a1", prd, maxIterations: 30, cwd: "/p", spawn: liveSpawn, countOpenTasks: () => 1 });
+    await Bun.sleep(0);
+    for (let i = 1; i <= 30; i++) say(`line ${i}`);
+    const setup = await testRender(<AgentPanel runner={runner} />, { width: 60, height: 10 });
+    cleanup = async () => {
+      act(() => setup.renderer.destroy());
+      await runner.stop();
+    };
+    await setup.renderOnce();
+    let frame = setup.captureCharFrame();
+    expect(frame).toContain("Claude: line 30");
+    expect(frame).not.toMatch(/Claude: line 1 *$/m);
+
+    // Output that arrives after mount keeps the view pinned to the bottom.
+    act(() => {
+      for (let i = 31; i <= 45; i++) say(`line ${i}`);
+    });
+    await setup.renderOnce();
+    await setup.renderOnce();
+    frame = setup.captureCharFrame();
+    expect(frame).toContain("Claude: line 45");
+    expect(frame).not.toContain("Claude: line 30");
+  });
 });
