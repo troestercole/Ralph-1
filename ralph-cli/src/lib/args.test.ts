@@ -1,17 +1,51 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_ITERATIONS, DEFAULT_PRD_DIR, USAGE, parseCliArgs } from "./args.ts";
+import {
+  DEFAULT_ITERATIONS,
+  DEFAULT_PRD_DIR,
+  DEFAULT_WORKSPACE_DIR,
+  DEFAULT_WORKSPACE_MODE,
+  USAGE,
+  parseCliArgs,
+} from "./args.ts";
 
 describe("parseCliArgs", () => {
   test("defaults", () => {
     expect(parseCliArgs([])).toEqual({
       ok: true,
-      options: { iterations: DEFAULT_ITERATIONS, yolobox: false, prdDir: DEFAULT_PRD_DIR, help: false },
+      options: {
+        iterations: DEFAULT_ITERATIONS,
+        yolobox: false,
+        prdDir: DEFAULT_PRD_DIR,
+        workspaceMode: DEFAULT_WORKSPACE_MODE,
+        workspaceDir: DEFAULT_WORKSPACE_DIR,
+        help: false,
+      },
     });
   });
 
   test("all flags", () => {
-    const r = parseCliArgs(["--yolobox", "--iterations", "20", "--prd-dir", "prd/active"]);
-    expect(r).toEqual({ ok: true, options: { iterations: 20, yolobox: true, prdDir: "prd/active", help: false } });
+    const r = parseCliArgs([
+      "--yolobox",
+      "--iterations",
+      "20",
+      "--prd-dir",
+      "prd/active",
+      "--workspace-mode",
+      "worktree",
+      "--workspace-dir",
+      "/tmp/ws",
+    ]);
+    expect(r).toEqual({
+      ok: true,
+      options: {
+        iterations: 20,
+        yolobox: true,
+        prdDir: "prd/active",
+        workspaceMode: "worktree",
+        workspaceDir: "/tmp/ws",
+        help: false,
+      },
+    });
   });
 
   test("--iterations=5 form and -n short", () => {
@@ -30,6 +64,23 @@ describe("parseCliArgs", () => {
     expect(parseCliArgs(["extra"]).ok).toBe(false);
   });
 
+  test("rejects an unknown workspace mode", () => {
+    const r = parseCliArgs(["--workspace-mode", "cow"]);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toContain("none, worktree, copy-on-write");
+  });
+
+  test("config defaults apply, and flags override them", () => {
+    const defaults = { iterations: 9, yolobox: true, prdDir: "p", workspaceMode: "copy-on-write" as const, workspaceDir: "/w" };
+    expect(parseCliArgs([], defaults)).toEqual({ ok: true, options: { ...defaults, help: false } });
+    expect(
+      parseCliArgs(["-n", "3", "--no-yolobox", "--prd-dir", "q", "--workspace-mode", "none", "--workspace-dir", "/v"], defaults),
+    ).toEqual({
+      ok: true,
+      options: { iterations: 3, yolobox: false, prdDir: "q", workspaceMode: "none", workspaceDir: "/v", help: false },
+    });
+  });
+
   test("help flag", () => {
     expect(parseCliArgs(["-h"])).toMatchObject({ ok: true, options: { help: true } });
   });
@@ -37,11 +88,14 @@ describe("parseCliArgs", () => {
 
 describe("USAGE", () => {
   test("documents every flag with its default", () => {
-    for (const flag of ["--iterations", "-n", "--yolobox", "--prd-dir", "--help", "-h"]) {
+    for (const flag of ["--iterations", "-n", "--yolobox", "--no-yolobox", "--prd-dir", "--workspace-mode", "--workspace-dir", "--help", "-h"]) {
       expect(USAGE).toContain(flag);
     }
     expect(USAGE).toContain(`default: ${DEFAULT_ITERATIONS}`);
     expect(USAGE).toContain(`default: ${DEFAULT_PRD_DIR}`);
+    expect(USAGE).toContain(`default: ${DEFAULT_WORKSPACE_MODE}`);
+    expect(USAGE).toContain(`default: ${DEFAULT_WORKSPACE_DIR}`);
+    expect(USAGE).toContain(".ralph.toml");
   });
 
   test("lists the keyboard shortcuts and never contains the literal complete tag", () => {

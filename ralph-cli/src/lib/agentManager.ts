@@ -27,6 +27,8 @@ export interface ManagerOptions {
   maxIterations: number;
   yolobox?: boolean;
   cwd?: string;
+  /** Set in worktree / copy-on-write mode; passed to every AgentRunner. */
+  prepareWorkspace?: AgentOptions["prepareWorkspace"];
   /** Injected for tests. */
   createRunner?: (opts: AgentOptions) => AgentRunner;
 }
@@ -86,6 +88,7 @@ export class AgentManager {
       maxIterations: this.opts.maxIterations,
       yolobox: this.opts.yolobox,
       cwd: this.opts.cwd,
+      prepareWorkspace: this.opts.prepareWorkspace,
     });
     this.unsubs.set(id, runner.subscribe(() => this.onRunnerChange(id)));
     this.commit([...this.state.agents, summarize(runner)], id);

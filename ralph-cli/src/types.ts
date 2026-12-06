@@ -46,4 +46,6 @@ export interface AgentState {
   logs: LogEntry[];
   /** Why the agent ended up in `error`/`stopped`, if applicable. */
   reason?: string;
+  /** Isolated workspace the agent runs in (worktree / copy-on-write mode), once prepared. */
+  workspace?: { path: string; branch: string | null };
 }

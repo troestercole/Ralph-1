@@ -13,6 +13,7 @@ describe("EmptyState", () => {
   test("emptyStateContext", () => {
     expect(emptyStateContext("prd/backlog", false)).toBe("PRDs from prd/backlog");
     expect(emptyStateContext("x", true)).toBe("PRDs from x · yolobox sandbox");
+    expect(emptyStateContext("x", false, "worktree")).toBe("PRDs from x · worktree workspaces");
   });
 
   test("renders the hint centered horizontally and vertically", async () => {

@@ -112,4 +112,80 @@ describe("AgentRunner", () => {
     expect(runner.getState().reason).toBe("Killed by user");
     expect(notified).toBeGreaterThan(0);
   });
+
+  describe("workspaces", () => {
+    const wsPrd: Prd = { name: "demo", dir: "/ws/demo", projectFile: "/ws/demo/project.md", progressFile: "/ws/demo/progress.md" };
+
+    test("runs in the prepared workspace and checks its project.md", async () => {
+      const cwds: (string | undefined)[] = [];
+      const { spawn, calls } = fakeSpawner([{ messages: [result("<promise>COMPLETE</promise>")] }]);
+      const checked: string[] = [];
+      const runner = new AgentRunner({
+        id: "a",
+        prd,
+        maxIterations: 3,
+        cwd: "/p",
+        spawn: (p, o) => (cwds.push(o.cwd), spawn(p, o)),
+        countOpenTasks: (p) => (checked.push(p.projectFile), 0),
+        prepareWorkspace: async () => ({
+          mode: "worktree",
+          path: "/ws",
+          branch: "ralph/demo",
+          cwd: "/ws",
+          prd: wsPrd,
+          reused: false,
+          notes: ["a note"],
+        }),
+      });
+      const s = await runner.finished;
+      expect(s.status).toBe("complete");
+      expect(cwds).toEqual(["/ws"]);
+      expect(checked).toEqual(["/ws/demo/project.md"]);
+      expect(calls[0]!.prompt).toContain("@demo/project.md");
+      // The UI keeps the original PRD; the workspace is recorded separately.
+      expect(s.prd).toBe(prd);
+      expect(s.workspace).toEqual({ path: "/ws", branch: "ralph/demo" });
+      const info = s.logs.filter((e) => e.kind === "info").map((e) => (e as { text: string }).text);
+      expect(info).toContain("Created worktree workspace /ws (branch ralph/demo)");
+      expect(info).toContain("a note");
+    });
+
+    test("a setup failure ends the agent as error without spawning", async () => {
+      const { spawn, calls } = fakeSpawner([]);
+      const runner = new AgentRunner({
+        id: "a",
+        prd,
+        maxIterations: 3,
+        spawn,
+        prepareWorkspace: async () => {
+          throw new Error("git worktree add failed: nope");
+        },
+      });
+      const s = await runner.finished;
+      expect(s.status).toBe("error");
+      expect(s.reason).toBe("Workspace setup failed: git worktree add failed: nope");
+      expect(calls).toHaveLength(0);
+    });
+
+    test("stopping during setup never spawns", async () => {
+      const { spawn, calls } = fakeSpawner([]);
+      let release!: () => void;
+      const runner = new AgentRunner({
+        id: "a",
+        prd,
+        maxIterations: 3,
+        spawn,
+        prepareWorkspace: () =>
+          new Promise((r) => {
+            release = () =>
+              r({ mode: "copy-on-write", path: "/ws", branch: null, cwd: "/ws", prd: wsPrd, reused: true, notes: [] });
+          }),
+      });
+      const stopped = runner.stop();
+      release();
+      await stopped;
+      expect(runner.getState().status).toBe("stopped");
+      expect(calls).toHaveLength(0);
+    });
+  });
 });

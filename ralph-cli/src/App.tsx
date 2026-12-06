@@ -10,6 +10,7 @@ import type { AgentManager, ManagerOptions, ManagerState } from "./lib/agentMana
 import { STATUS_COLOR, STATUS_ICON } from "./lib/status.ts";
 import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
 import { globalKeyAction } from "./lib/keys.ts";
+import type { WorkspaceMode } from "./lib/args.ts";
 import { BORDER_STYLE, COLORS } from "./lib/theme.ts";
 
 export { STATUS_COLOR, STATUS_ICON, formatCost };
@@ -18,13 +19,22 @@ export interface AppProps {
   iterations: number;
   useYolobox: boolean;
   prdDir: string;
+  /** Workspace mode shown in the empty state; "none" (default) runs agents in place. */
+  workspaceMode?: WorkspaceMode;
+  /** Creates each agent's workspace (worktree / copy-on-write mode). */
+  prepareWorkspace?: ManagerOptions["prepareWorkspace"];
   /** Injected for tests (fake spawner). */
   createRunner?: ManagerOptions["createRunner"];
 }
 
 /** Root component: owns the AgentManager and renders the layout. */
-export function App({ iterations, useYolobox, prdDir, createRunner }: AppProps) {
-  const { manager, state } = useAgentManager({ maxIterations: iterations, yolobox: useYolobox, createRunner });
+export function App({ iterations, useYolobox, prdDir, workspaceMode, prepareWorkspace, createRunner }: AppProps) {
+  const { manager, state } = useAgentManager({
+    maxIterations: iterations,
+    yolobox: useYolobox,
+    prepareWorkspace,
+    createRunner,
+  });
   const [modalOpen, setModalOpen] = useState(false);
   const [confirmQuitOpen, setConfirmQuitOpen] = useState(false);
   const renderer = useRenderer();
@@ -51,6 +61,7 @@ export function App({ iterations, useYolobox, prdDir, createRunner }: AppProps) 
       state={state}
       prdDir={prdDir}
       useYolobox={useYolobox}
+      workspaceMode={workspaceMode}
       modalOpen={modalOpen}
       onOpenModal={() => setModalOpen(true)}
       onCloseModal={() => setModalOpen(false)}
@@ -67,6 +78,7 @@ export interface AppLayoutProps {
   state: ManagerState;
   prdDir: string;
   useYolobox: boolean;
+  workspaceMode?: WorkspaceMode;
   /** Spawn modal visibility (owned by App; the `c` shortcut calls onOpenModal). */
   modalOpen?: boolean;
   onOpenModal?: () => void;
@@ -87,6 +99,7 @@ export function AppLayout({
   state,
   prdDir,
   useYolobox,
+  workspaceMode,
   modalOpen = false,
   onOpenModal,
   onCloseModal,
@@ -128,7 +141,7 @@ export function AppLayout({
         width={width}
       />
       <box flexGrow={1} flexDirection="column" border borderStyle={BORDER_STYLE} borderColor={COLORS.border}>
-        {active ? <AgentPanel key={active.id} runner={active.runner} /> : <EmptyState prdDir={prdDir} useYolobox={useYolobox} />}
+        {active ? <AgentPanel key={active.id} runner={active.runner} /> : <EmptyState prdDir={prdDir} useYolobox={useYolobox} workspaceMode={workspaceMode} />}
       </box>
       <StatusBar active={active} totalCostUsd={state.totalCostUsd} runningCount={state.runningCount} width={width} />
       {modalOpen && !confirmQuitOpen && (

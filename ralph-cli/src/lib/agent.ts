@@ -3,6 +3,7 @@ import { countOpenTasks } from "./discover";
 import { hasCompleteSignal, messageToEntries } from "./parser";
 import { spawnAgentProcess, type ProcessExit, type ProcessHandle, type RunOptions } from "./process";
 import { buildPrompt } from "./prompt";
+import type { PreparedWorkspace } from "./workspace";
 
 /** Keep memory bounded for long runs; older entries are dropped. */
 export const MAX_LOG_ENTRIES = 5000;
@@ -16,6 +17,12 @@ export interface AgentOptions {
   yolobox?: boolean;
   /** Working directory for the child (and for prompt `@` paths). Defaults to process.cwd(). */
   cwd?: string;
+  /**
+   * Creates an isolated workspace before the first iteration (worktree / copy-on-write mode).
+   * When set, the agent runs in the workspace's cwd and reads the PRD from inside it;
+   * `state.prd` keeps the original PRD so the UI still identifies it.
+   */
+  prepareWorkspace?: (prd: Prd) => Promise<PreparedWorkspace>;
   /** Injected for tests. */
   spawn?: Spawner;
   countOpenTasks?: (prd: Prd) => number;
@@ -95,9 +102,31 @@ export class AgentRunner {
   }
 
   private async run(): Promise<AgentState> {
-    const { prd, maxIterations, yolobox, cwd = process.cwd() } = this.opts;
+    const { maxIterations, yolobox } = this.opts;
+    let { prd, cwd = process.cwd() } = this.opts;
     const spawn = this.opts.spawn ?? spawnAgentProcess;
     const openTasks = this.opts.countOpenTasks ?? countOpenTasks;
+
+    if (this.opts.prepareWorkspace) {
+      this.log({ kind: "info", text: "Preparing workspace…" });
+      let ws: PreparedWorkspace;
+      try {
+        ws = await this.opts.prepareWorkspace(prd);
+      } catch (err) {
+        const reason = `Workspace setup failed: ${err instanceof Error ? err.message : String(err)}`;
+        this.update({ status: "error", reason }, [{ kind: "error", text: reason }]);
+        return this.state;
+      }
+      ({ prd, cwd } = ws);
+      this.update({ workspace: { path: ws.path, branch: ws.branch } }, [
+        {
+          kind: "info",
+          text: `${ws.reused ? "Reusing" : "Created"} ${ws.mode} workspace ${ws.path}${ws.branch ? ` (branch ${ws.branch})` : ""}`,
+        },
+        ...ws.notes.map((text): LogEntry => ({ kind: "info", text })),
+      ]);
+    }
+
     const prompt = buildPrompt(prd, cwd);
 
     for (let i = 1; i <= maxIterations; i++) {

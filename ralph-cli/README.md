@@ -36,6 +36,28 @@ bun run install-cli    # build, then copy dist/ralph into ~/.bun/bin
 It replaces a `bun link` symlink there rather than writing through it.
 Run `ralph` from the project root that contains `prd/backlog/`.
 
+## Configuration
+
+Put a `.ralph.toml` in the project root to set defaults for any flag. Flags on the command line win.
+
+```toml
+iterations = 20
+yolobox = false
+prd-dir = "prd/backlog"
+workspace-mode = "copy-on-write"   # none | worktree | copy-on-write
+workspace-dir = "~/.ralph"
+```
+
+## Workspaces
+
+By default every agent works in the current directory, so two agents can trip over each other.
+With `--workspace-mode` each agent gets its own copy of the repo under `~/.ralph/<repo>-<hash>/<prd>`, on a `ralph/<prd>` branch:
+
+- `worktree`: a `git worktree`. Cheap, but only committed files are there (an uncommitted PRD folder is copied in), so you may need to install dependencies.
+- `copy-on-write`: an APFS clone (`cp -c`) on macOS or a reflink copy on Linux. It includes untracked files like `node_modules` and `.env`, and takes almost no extra disk space until files change.
+
+Workspaces are kept after the agent stops and reused next time you spawn the same PRD. Remove them yourself when you're done (`git worktree remove <path>` for worktrees).
+
 To typecheck:
 
 ```bash
